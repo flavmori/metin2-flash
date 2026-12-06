@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="utf-8">
@@ -302,8 +302,8 @@ function itemNeedHtml(it){
   const line=(lab,obj)=>`<div><b>${lab}</b> ${Object.entries(obj).map(([m,q])=>`${q} ${matName(m)} <span class="small">(${src(m)}; ne hai ${S.have[m]||0})</span>`).join(" + ")}</div>`;
   if(st.cur<0 && it.prereq){ const pr=DATA.items.find(x=>x.en===it.prereq); rows.push(`<div><b>Prima:</b> ${pr?pr.name.split(" (")[0]:it.prereq} a +9</div>`); }
   if(st.cur<0 && it.craft) rows.push(line("Creazione:",it.craft));
-  for(let g=Math.max(st.cur,it.arrive||0,0)+1; g<=st.tgt; g++){ const s=it.steps[g]; rows.push(s?line("+"+g+":",s):`<div><b>+${g}:</b> solo yang</div>`); }
-  if(!rows.length) return '<span class="zero">Fatto</span>';
+  for(let g=Math.max(st.cur,it.arrive||0,0)+1; g<=st.tgt; g++){ const s=it.steps[g]; if(s) rows.push(line("+"+g+":",s)); }
+  if(!rows.length) return st.cur>=st.tgt?'<span class="zero">Fatto</span>':'<span class="small">Solo yang fino al target</span>';
   return rows.join("");
 }
 function renderEquip(){
@@ -361,7 +361,7 @@ function renderRecipes(){
   const box=document.getElementById("recBox"); box.innerHTML="";
   DATA.items.filter(it=>S.items[it.id].use).sort((a,b)=>SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot)||a.lv-b.lv).forEach(it=>{
     const rows=[]; if(it.craft) rows.push(`<tr><td>creazione</td><td>${it.prereq?((DATA.items.find(x=>x.en===it.prereq)||{}).name||it.prereq)+" +9 + ":""}${Object.entries(it.craft).map(([m,q])=>q+" "+matName(m)).join(" + ")}</td></tr>`);
-    for(let g=1;g<=it.maxg;g++){const s=it.steps[g]; rows.push(`<tr><td>+${g}</td><td>${s?Object.entries(s).map(([m,q])=>q+" "+matName(m)).join(" + "):"solo yang"}</td></tr>`);}
+    for(let g=1;g<=it.maxg;g++){const s=it.steps[g]; if(s) rows.push(`<tr><td>+${g}</td><td>${Object.entries(s).map(([m,q])=>q+" "+matName(m)).join(" + ")}</td></tr>`);}
     box.insertAdjacentHTML("beforeend",`<details><summary>${it.slot} - ${it.name} (liv. ${it.lv})</summary><table><tbody>${rows.join("")}</tbody></table></details>`);
   });
 }
@@ -432,6 +432,7 @@ document.getElementById("bSync").onclick=()=>ghLoad().then(()=>ghPush());
 </script>
 </body>
 </html>
+
 
 
 
