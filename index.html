@@ -99,7 +99,13 @@ details summary{cursor:pointer;color:var(--blue);font-weight:600;margin:4px 0}
 
 <section id="stato">
   <h2>Stato</h2>
-  <div class="small">Si salva da solo in questo browser. "Copia stato", poi incollalo in chat per aggiornarmi.</div>
+  <div class="box">
+    <h3>Sincronizzazione PC e telefono</h3>
+    <div id="syncStatus" class="big"></div>
+    <p>Token GitHub (solo la prima volta su ogni dispositivo): <input type="password" id="ghTok" style="width:320px" placeholder="github_pat_..."> <button id="bTok">Salva token</button> <button class="grey" id="bSync">Sincronizza adesso</button></p>
+    <div class="small">Il token resta solo in questo browser. Ogni modifica si salva qui e, dopo pochi secondi, su GitHub. Quando apri la pagina da un altro dispositivo, prende lo stato più recente.</div>
+  </div>
+  <div class="small">Backup a mano: "Copia stato", poi incollalo in chat per aggiornarmi.</div>
   <p><button id="bExport">Copia stato</button> <button id="bImport">Carica stato incollato</button> <button class="grey" id="bReset">Azzera tutto</button></p>
   <textarea id="taState"></textarea>
 </section>
@@ -163,7 +169,40 @@ try{ if(!localStorage.getItem(KEY)){ const v2=JSON.parse(localStorage.getItem("m
   if(v2){ S={lvMain:Math.max(65,v2.lvMain||0),lvAlt:v2.lvAlt,bio:v2.bio,horse:v2.horse,have:v2.have}; }
   else if(v1){ S={lvMain:65,lvAlt:v1.lvAlt,bio:v1.bio,horse:{lv:2,tgt:21,last:v1.horse?v1.horse.last:null,log:[],ok:1,fail:0}}; } } }catch(_){}
 fix();
-const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const GH={api:"https://api.github.com/repos/flavmori/metin2-flash",file:"state.json",branch:"state",sha:null,timer:null,msg:"",last:null};
+const ghTok=()=>localStorage.getItem("m2flash_gh_token")||"";
+const b64e=s=>btoa(unescape(encodeURIComponent(s))), b64d=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
+function ghHead(){ const h={"Accept":"application/vnd.github+json"}; if(ghTok()) h.Authorization="Bearer "+ghTok(); return h; }
+function syncMsg(m){ GH.msg=m; const el=document.getElementById("syncStatus"); if(el) el.innerHTML=m; }
+async function ghLoad(){
+  try{
+    const r=await fetch(`${GH.api}/contents/${GH.file}?ref=${GH.branch}&t=${Date.now()}`,{headers:ghHead(),cache:"no-store"});
+    if(r.status===404){ GH.sha=null; syncMsg(ghTok()?'<span class="rem">Nessuno stato online ancora: lo creo alla prossima modifica.</span>':'<span class="rem">Metti il token per salvare online.</span>'); return; }
+    if(!r.ok){ syncMsg(`<span class="rem">Errore lettura GitHub (${r.status})</span>`); return; }
+    const j=await r.json(); GH.sha=j.sha; const remote=JSON.parse(b64d(j.content));
+    if((remote.updatedAt||0)>(S.updatedAt||0)){ S=remote; fix(); localStorage.setItem(KEY,JSON.stringify(S)); render(); }
+    syncMsg(`<span class="zero">Sincronizzato</span> <span class="small">(${hm(Date.now())})</span>`+(ghTok()?"":' <span class="rem">- solo lettura, manca il token</span>'));
+  }catch(e){ syncMsg('<span class="rem">Offline: salvo solo in questo browser</span>'); }
+}
+async function ghEnsureBranch(){
+  const r=await fetch(`${GH.api}/git/ref/heads/${GH.branch}`,{headers:ghHead()}); if(r.ok) return;
+  const m=await (await fetch(`${GH.api}/git/ref/heads/main`,{headers:ghHead()})).json();
+  await fetch(`${GH.api}/git/refs`,{method:"POST",headers:ghHead(),body:JSON.stringify({ref:"refs/heads/"+GH.branch,sha:m.object.sha})});
+}
+async function ghPush(retry=true){
+  if(!ghTok()){ syncMsg('<span class="rem">Salvato solo qui: metti il token per salvare online.</span>'); return; }
+  try{
+    await ghEnsureBranch();
+    if(!GH.sha){ const g=await fetch(`${GH.api}/contents/${GH.file}?ref=${GH.branch}&t=${Date.now()}`,{headers:ghHead(),cache:"no-store"}); if(g.ok) GH.sha=(await g.json()).sha; }
+    const body={message:"state "+new Date().toISOString(),content:b64e(JSON.stringify(S)),branch:GH.branch}; if(GH.sha) body.sha=GH.sha;
+    const r=await fetch(`${GH.api}/contents/${GH.file}`,{method:"PUT",headers:ghHead(),body:JSON.stringify(body)});
+    if((r.status===409||r.status===422)&&retry){ GH.sha=null; return ghPush(false); }
+    if(r.status===401||r.status===403){ syncMsg(`<span class="rem">Token non valido o senza permesso (${r.status})</span>`); return; }
+    if(!r.ok){ syncMsg(`<span class="rem">Errore salvataggio GitHub (${r.status})</span>`); return; }
+    GH.sha=(await r.json()).content.sha; syncMsg(`<span class="zero">Salvato online</span> <span class="small">(${hm(Date.now())})</span>`);
+  }catch(e){ syncMsg('<span class="rem">Offline: salvo solo in questo browser</span>'); }
+}
+const save=()=>{ S.updatedAt=Date.now(); localStorage.setItem(KEY,JSON.stringify(S)); syncMsg('<span class="small">Salvo online tra poco...</span>'); clearTimeout(GH.timer); GH.timer=setTimeout(()=>ghPush(),3000); };
 const HOUR=3600000;
 const pad=n=>String(n).padStart(2,"0");
 const hm=ts=>{const d=new Date(ts);return `${["dom","lun","mar","mer","gio","ven","sab"][d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth()+1)} ore ${pad(d.getHours())}:${pad(d.getMinutes())}`;};
@@ -180,10 +219,10 @@ function needs(){
   const add=(m,q,src)=>{ if(!q) return; need[m]=(need[m]||0)+q; why[m]=why[m]||{}; why[m][src]=(why[m][src]||0)+q; };
   DATA.items.forEach(it=>{
     const st=S.items[it.id]; if(!st.use) return;
-    if(st.cur<0 && it.craft) Object.entries(it.craft).forEach(([m,q])=>add(m,q,it.name.split(" (")[0]+" creazione"));
+    if(st.cur<0 && it.craft) Object.entries(it.craft).forEach(([m,q])=>add(m,q,it.name.split(" (")[0]+" (liv. "+it.lv+") creazione"));
     for(let g=Math.max(st.cur,it.arrive||0,0)+1; g<=st.tgt; g++){ const s=it.steps[g]; if(s) Object.entries(s).forEach(([m,q])=>add(m,q,it.name.split(" (")[0])); }
   });
-  BIO.forEach(b=>{ if(b.mat && b.lv<=60) add(b.mat, Math.max(0,b.n-(S.bio.ok[b.lv]||0)), "Biólogo "+b.lv); });
+  BIO.forEach(b=>{ if(b.mat && b.lv<=60) add(b.mat, Math.max(0,b.n-(S.bio.ok[b.lv]||0)), "Biólogo (liv. "+b.lv+")"); });
   const h=S.horse; let med=0, fod=0;
   HORSE.forEach(r=>{ if(r.to>h.lv && r.to<=h.tgt){ if(r.to<=21) med++; if(r.fod) fod+=Math.ceil(r.fod/250)+50; } });
   add("Medalla de Caballo",med,"Cavallo"); add("Forraje",fod,"Cavallo");
@@ -286,7 +325,7 @@ function renderChecks(){ document.getElementById("checkBox").innerHTML="<ol>"+CH
 function render(){
   document.getElementById("lvMain").value=S.lvMain; document.getElementById("lvAlt").value=S.lvAlt;
   document.getElementById("showDone").checked=S.showDone;
-  document.getElementById("bHide").textContent=S.hideOff?"Mostra anche quelli non selezionati":"Nascondi quelli non selezionati"; renderStaticTimers(); renderTimers(); renderEquip(); renderMaps(); renderRecipes(); renderChecks();
+  document.getElementById("bHide").textContent=S.hideOff?"Mostra anche quelli non selezionati":"Nascondi quelli non selezionati"; renderStaticTimers(); renderTimers(); renderEquip(); syncMsg(GH.msg); renderMaps(); renderRecipes(); renderChecks();
 }
 
 /* ---------- events ---------- */
@@ -323,9 +362,14 @@ document.getElementById("bExport").onclick=()=>{const ta=document.getElementById
 document.getElementById("bImport").onclick=()=>{try{const v=JSON.parse(document.getElementById("taState").value); S=v; fix(); save(); render();}catch(_){alert("Testo non valido");}};
 document.getElementById("bReset").onclick=()=>{ if(confirm("Azzero tutto?")){ localStorage.removeItem(KEY); location.reload(); } };
 setInterval(renderTimers,30000);
-render();
+render(); syncMsg(GH.msg||"..."); ghLoad();
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) ghLoad(); });
+document.getElementById("bTok").onclick=()=>{ const v=document.getElementById("ghTok").value.trim(); if(v){ localStorage.setItem("m2flash_gh_token",v); document.getElementById("ghTok").value=""; ghLoad().then(()=>ghPush()); } };
+document.getElementById("bSync").onclick=()=>ghLoad().then(()=>ghPush());
 </script>
 </body>
 </html>
+
+
 
 
