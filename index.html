@@ -43,7 +43,7 @@ details summary{cursor:pointer;color:var(--blue);font-weight:600;margin:4px 0}
   <label>Giocatore <select id="prof"></select></label>
   <label><span id="lbMain">Main</span> liv. <input type="number" id="lvMain"></label>
   <label><span id="lbAlt">Alt</span> liv. <input type="number" id="lvAlt"></label>
-  <nav><a href="#timer">Timer</a><a href="#timers2">Altri timer</a><a href="#equip">Equip</a><a href="#mappe">Dove vado</a><a href="#cavallo">Cavallo</a><a href="#abilita">Abilità</a><a href="#ricette">Ricette</a><a href="#check">Da verificare</a><a href="#stato">Stato</a></nav>
+  <nav><a href="#timer">Timer</a><a href="#date">Date</a><a href="#timers2">Altri timer</a><a href="#equip">Equip</a><a href="#mappe">Dove vado</a><a href="#cavallo">Cavallo</a><a href="#abilita">Abilità</a><a href="#ricette">Ricette</a><a href="#check">Da verificare</a><a href="#stato">Stato</a></nav>
 </header>
 <main>
 
@@ -67,6 +67,12 @@ details summary{cursor:pointer;color:var(--blue);font-weight:600;margin:4px 0}
       <div class="small">L'attesa la scegli tu: scrivi le ore che ti dice il gioco.</div>
     </div>
   </div>
+</section>
+
+<section id="date">
+  <h2>Date importanti</h2>
+  <table><thead><tr><th>Cosa</th><th>Quando</th><th>Manca</th></tr></thead><tbody id="tDate"></tbody></table>
+  <div class="small" style="margin-top:6px">Date del trasferimento: FAQ ufficiale del Flash. L'ora di apertura delle iscrizioni e della manutenzione non è scritta: ho messo le 00:00.</div>
 </section>
 
 <section id="timers2">
@@ -369,6 +375,17 @@ function renderMaps(){
 }
 
 /* ---------- render: recipes + checks ---------- */
+const DATES=[
+ {n:"Okey (evento di Natale) finisce",d:"2026-12-23T23:59"},
+ {n:"Calendario de Adviento finisce",d:"2026-12-24T23:59"},
+ {n:"Papá Noel se ne va",d:"2027-01-08T23:59"},
+ {n:"Aprono le iscrizioni al trasferimento",d:"2027-02-17T00:00"},
+ {n:"Primo trasferimento (chiude il server Flash)",d:"2027-02-24T00:00"},
+ {n:"Chiudono le iscrizioni al trasferimento",d:"2027-03-03T09:00"},
+ {n:"Secondo trasferimento",d:"2027-03-03T09:00"}];
+function renderDates(){ const now=Date.now();
+  document.getElementById("tDate").innerHTML=DATES.map(x=>{ const t=new Date(x.d).getTime(), l=t-now, dd=Math.floor(l/86400000), hh=Math.floor(l%86400000/HOUR);
+    return `<tr class="${l<=0?"done":""}"><td><b>${x.n}</b></td><td>${hm(t)}</td><td>${l<=0?"passato":`<b class="rem">${dd} giorni ${hh} ore</b>`}</td></tr>`; }).join(""); }
 function renderTim(){
   document.getElementById("tTim").innerHTML=S.timers.map((x,i)=>`<tr><td><input type="text" data-tn="${i}" value="${x.n.replace(/"/g,"&quot;")}" style="width:180px"></td>
     <td><input type="number" step="0.5" min="0" data-th="${i}" value="${x.h}"></td><td>${pickHtml("tm"+i+"_",x.last)}</td><td id="tmS_${i}"></td>
@@ -428,7 +445,7 @@ function render(){
   document.getElementById("prof").innerHTML=Object.entries(PROFILES).map(([k,v])=>`<option value="${k}"${k===PROF?" selected":""}>${v.label}</option>`).join("");
   document.getElementById("lbMain").textContent="Main "+PROF; document.getElementById("lbAlt").textContent="Alt "+PROF;
   document.getElementById("skTitle").textContent="Abilità ("+PROFILES[PROF].label.split(" - ")[1]+")";
-  document.getElementById("bHide").textContent=S.hideOff?"Mostra anche quelli non selezionati":"Nascondi quelli non selezionati"; renderStaticTimers(); renderTimers(); renderEquip(); syncMsg(GH.msg); renderMaps(); renderTim(); renderSkills(); renderRecipes(); renderChecks();
+  document.getElementById("bHide").textContent=S.hideOff?"Mostra anche quelli non selezionati":"Nascondi quelli non selezionati"; renderStaticTimers(); renderTimers(); renderEquip(); syncMsg(GH.msg); renderMaps(); renderDates(); renderTim(); renderSkills(); renderRecipes(); renderChecks();
 }
 
 /* ---------- events ---------- */
