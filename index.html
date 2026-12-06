@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="utf-8">
@@ -42,7 +42,7 @@ details summary{cursor:pointer;color:var(--blue);font-weight:600;margin:4px 0}
   <h1>Metin2 Flash - flavietto</h1>
   <label>Main liv. <input type="number" id="lvMain"></label>
   <label>Alt liv. <input type="number" id="lvAlt"></label>
-  <nav><a href="#timer">Timer</a><a href="#equip">Equip</a><a href="#mappe">Dove vado</a><a href="#cavallo">Cavallo</a><a href="#ricette">Ricette</a><a href="#check">Da verificare</a><a href="#stato">Stato</a></nav>
+  <nav><a href="#timer">Timer</a><a href="#equip">Equip</a><a href="#mappe">Dove vado</a><a href="#cavallo">Cavallo</a><a href="#abilita">Abilità</a><a href="#ricette">Ricette</a><a href="#check">Da verificare</a><a href="#stato">Stato</a></nav>
 </header>
 <main>
 
@@ -53,7 +53,7 @@ details summary{cursor:pointer;color:var(--blue);font-weight:600;margin:4px 0}
       <h3>Biólogo</h3>
       <p>Missione <select id="bioQ"></select> &nbsp; Attesa <input type="number" id="bioCd" step="0.5"> ore &nbsp; <label><input type="checkbox" id="bioAcc"> Acelerador 30%</label></p>
       <div id="bioBox" class="big"></div>
-      <p>Ultima consegna: <input type="date" id="bioDate"> <input type="time" id="bioTime" step="60"> <button class="grey" id="bioNow">Adesso</button></p>
+      <p>Ultima consegna: <span id="bioPick"></span> <button class="grey" id="bioNow">Adesso</button></p>
       <p><button id="bioOk">Accettato adesso</button> <button class="red" id="bioFail">Fallito adesso</button> <button class="grey" id="bioUndo">Annulla ultimo</button></p>
       <table><thead><tr><th>Liv.</th><th>Item</th><th>Accettati</th><th>Falliti</th><th>Premio</th></tr></thead><tbody id="tBio"></tbody></table>
     </div>
@@ -61,9 +61,9 @@ details summary{cursor:pointer;color:var(--blue);font-weight:600;margin:4px 0}
       <h3>Cavallo</h3>
       <p>Livello cavallo <input type="number" id="hLv" min="0" max="40"> &nbsp; Obiettivo <input type="number" id="hTgt" min="1" max="40"></p>
       <div id="hBox" class="big"></div>
-      <p>Ultimo tentativo: <input type="date" id="hDate"> <input type="time" id="hTime" step="60"> <button class="grey" id="hNow">Adesso</button></p>
-      <p><button id="hOk">Riuscito adesso</button> <button class="red" id="hFail">Fallito adesso</button> <button class="grey" id="hUndo">Annulla ultimo</button></p>
-      <div class="small">Dopo ogni tentativo (riuscito o fallito) aspetti 1 giorno. Tabella completa sotto, nella sezione Cavallo.</div>
+      <p>Ultimo tentativo: <span id="hPick"></span> <button class="grey" id="hNow">Adesso</button></p>
+      <p><button id="hOk">Riuscito adesso</button> <button class="red" id="hFail">Fallito: sceso o morto</button> <button class="grey" id="hFailJ">Fallito: lo Stalliere dice no</button> <button class="grey" id="hUndo">Annulla ultimo</button></p>
+      <div class="small">Attese (wiki italiana, pagina Stalliere): da un livello al successivo 8-16 ore; per cambiare tipo di cavallo (liv. 11, 21, 31) 12-24 ore. Se scendi o muori: riprovi il giorno dopo. Se lo Stalliere dice che la prova non va bene: puoi riprovare subito.</div>
     </div>
   </div>
 </section>
@@ -85,6 +85,13 @@ details summary{cursor:pointer;color:var(--blue);font-weight:600;margin:4px 0}
   <h2>Cavallo: tutti i livelli</h2>
   <div class="small" style="margin-bottom:8px">Ogni tentativo dal liv. 2 al 21 costa 1 Medalla de Caballo. Se scendi dal cavallo durante la prova, fallisci. Il cavallo dà DEX/STR/VIT/INT solo quando ci sei sopra.</div>
   <table><thead><tr><th>Per arrivare a</th><th>Prova</th><th>Dove</th><th>Serve</th><th>Ti dà</th></tr></thead><tbody id="tHorse"></tbody></table>
+</section>
+
+<section id="abilita">
+  <h2>Abilità (ninja arco)</h2>
+  <div class="small" style="margin-bottom:8px">Da M1 a G1 servono 55 letture riuscite per abilità (wiki inglese, Skill Book). Quante per ogni grado è una mia deduzione: 1 per M1, 2 per M2, fino a 10 per M10. Da G1 in poi servono Piedra Alma. Dopo ogni lettura aspetti 18-30 ore per la stessa abilità, oppure usi un Pergamino de Exorcismo.</div>
+  <table><thead><tr><th>Priorità</th><th>Abilità</th><th>Grado</th><th>Letture riuscite in questo grado</th><th>Prossima lettura</th><th></th></tr></thead><tbody id="tSkill"></tbody></table>
+  <div id="skillSum" class="big" style="margin-top:8px"></div>
 </section>
 
 <section id="ricette">
@@ -154,6 +161,9 @@ const HORSE=[
  {to:28,task:"Forraje",where:"Chico del Establo",need:"15.000 exp + 50 Forraje + 4.000.000 yang",fod:15000},
  {to:29,task:"Forraje",where:"Chico del Establo",need:"18.750 exp + 50 Forraje + 4.500.000 yang",fod:18750},
  {to:30,task:"Forraje",where:"Chico del Establo",need:"37.500 exp + 50 Forraje + 5.000.000 yang",fod:37500}];
+const SKILLS=[{n:"Flecha de Fuego",pr:1},{n:"Flecha Venenosa",pr:2},{n:"Disparo Repetido",pr:3},{n:"Camino Pluma",pr:4},{n:"Golpe Lumínico",pr:5},{n:"Lluvia de Flechas",pr:6}];
+const GRADES=["sotto M1",...Array.from({length:10},(_,i)=>"M"+(i+1)),...Array.from({length:10},(_,i)=>"G"+(i+1)),"P"];
+const readsFor=g=>/^M(\d+)$/.test(g)?+g.slice(1):null;
 const HORSE_NOTE="Il liv. 21 chiede anche 12.500 exp di Forraje secondo la tabella della wiki inglese: da verificare.";
 
 let S=JSON.parse(localStorage.getItem(KEY)||"null")||{};
@@ -162,7 +172,8 @@ function fix(){
   DATA.items.forEach(it=>{ if(!S.items[it.id]) S.items[it.id]={use:it.use,cur:it.cur,tgt:it.tgt}; });
   S.bio=S.bio||{q:30,cd:22,acc:false,ok:{},fail:{},last:null,log:[]};
   S.horse=S.horse||{lv:1,tgt:21,last:null,log:[],ok:0,fail:0};
-  S.showDone=!!S.showDone; S.hideOff=S.hideOff??true;
+  S.showDone=!!S.showDone;
+  S.skills=S.skills||{}; SKILLS.forEach(k=>{ if(!S.skills[k.n]) S.skills[k.n]={g:"M2",reads:0,last:null}; }); S.hideOff=S.hideOff??true;
 }
 // migrate v1 state (bio counts) if present
 try{ if(!localStorage.getItem(KEY)){ const v2=JSON.parse(localStorage.getItem("m2flash_v2")||"null"), v1=JSON.parse(localStorage.getItem("m2flash_equip_v1")||"null");
@@ -209,6 +220,21 @@ const hm=ts=>{const d=new Date(ts);return `${["dom","lun","mar","mer","gio","ven
 const left=ms=>{const m=Math.ceil(ms/60000);return `${Math.floor(m/60)}h ${pad(m%60)}m`;};
 const isoD=ts=>{const d=new Date(ts);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
 const isoT=ts=>{const d=new Date(ts);return `${pad(d.getHours())}:${pad(d.getMinutes())}`;};
+const MON=["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"];
+function pickHtml(p,ts){
+  const d=ts?new Date(ts):null, o=(n,v,lab)=>`<option value="${v}"${n?" selected":""}>${lab}</option>`;
+  const sel=(id,arr,cur)=>`<select id="${p}${id}">${o(cur==null,"","--")}${arr.map(([v,l])=>o(cur===v,v,l)).join("")}</select>`;
+  return sel("D",Array.from({length:31},(_,i)=>[i+1,String(i+1)]),d?d.getDate():null)+" "+
+         sel("M",MON.map((m,i)=>[i,m]),d?d.getMonth():null)+" &nbsp;ore "+
+         sel("H",Array.from({length:24},(_,i)=>[i,pad(i)]),d?d.getHours():null)+":"+
+         sel("I",Array.from({length:60},(_,i)=>[i,pad(i)]),d?d.getMinutes():null);
+}
+function readPick(p){
+  const g=k=>document.getElementById(p+k).value; if(g("D")===""||g("M")==="") return null;
+  const now=new Date(); let dt=new Date(now.getFullYear(),+g("M"),+g("D"),+(g("H")||0),+(g("I")||0));
+  if(dt.getTime()>Date.now()+6*HOUR) dt.setFullYear(dt.getFullYear()-1);
+  return dt.getTime();
+}
 const matName=k=>(DATA.mats[k]&&DATA.mats[k].es)||k;
 function tierTag(lv){ return lv<=85?'<span class="tag t-ok">Flash</span>':(lv<=95?'<span class="tag t-mid">fine Flash</span>':'<span class="tag t-bad">dopo trasferimento</span>'); }
 function farmTag(lv){ if(lv==null) return '<span class="tag t-na">-</span>'; const c=p=>{const d=Math.abs(p-lv);return d<=9?"t-ok":(d<=15?"t-mid":"t-bad");}; return `<span class="tag ${c(S.lvMain)}">main</span> <span class="tag ${c(S.lvAlt)}">alt</span>`; }
@@ -235,24 +261,32 @@ function timer(last,wait,label){
   const nx=last+wait, l=nx-Date.now();
   return l>0 ? `Prossimo: <b class="rem">${hm(nx)}</b> &nbsp; tra <b class="rem">${left(l)}</b>` : `<span class="zero">Puoi ${label} adesso</span> <span class="small">(pronto da ${hm(nx)})</span>`;
 }
+function timer2(last,wmin,wmax,label){
+  if(!last||!wmax) return `<span class="zero">Puoi ${label} adesso</span>`;
+  const a=last+wmin*HOUR, b=last+wmax*HOUR, now=Date.now();
+  if(now>=b) return `<span class="zero">Puoi ${label} adesso</span>`;
+  if(now>=a) return `<span class="zero">Forse puoi già ${label}</span> - sicuro dalle <b class="rem">${hm(b)}</b> (tra ${left(b-now)})`;
+  return `Prima prova: <b class="rem">${hm(a)}</b> (tra ${left(a-now)}) - sicuro dalle <b class="rem">${hm(b)}</b>`;
+}
 function renderTimers(){
   const b=S.bio, q=BIO.find(x=>x.lv==b.q)||BIO[0], ok=b.ok[q.lv]||0, wait=b.cd*(b.acc?0.7:1)*HOUR;
   document.getElementById("bioBox").innerHTML=`Biólogo ${q.lv} - <b>${q.item}</b>: accettati <b class="${ok>=q.n?"zero":"rem"}">${ok} / ${q.n}</b><br>`+
     (ok>=q.n?'<span class="zero">Consegne finite: cerca la Piedra Alma, poi vai da Baek-Go.</span>':timer(b.last,wait,"consegnare"));
   const h=S.horse, nxt=HORSE.find(r=>r.to===h.lv+1);
   document.getElementById("hBox").innerHTML=`Cavallo liv. <b class="rem">${h.lv}</b> &nbsp; riusciti ${h.ok}, falliti ${h.fail}<br>`+
-    (nxt?`Prossima prova (liv. ${nxt.to}): ${nxt.task}. <span class="small">${nxt.where}</span><br>`:"")+timer(h.last,24*HOUR,"riprovare");
+    (nxt?`Prossima prova (liv. ${nxt.to}): ${nxt.task}. <span class="small">${nxt.where}</span><br>`:"")+timer2(h.last,h.wmin||0,h.wmax||0,"riprovare");
+  renderSkillTimers();
 }
 function renderStaticTimers(){
   const b=S.bio;
   document.getElementById("bioQ").innerHTML=BIO.map(x=>`<option value="${x.lv}"${b.q==x.lv?" selected":""}>${x.lv} - ${x.item}</option>`).join("");
   document.getElementById("bioCd").value=b.cd; document.getElementById("bioAcc").checked=b.acc;
-  document.getElementById("bioDate").value=b.last?isoD(b.last):""; document.getElementById("bioTime").value=b.last?isoT(b.last):"";
+  document.getElementById("bioPick").innerHTML=pickHtml("bioP",b.last);
   document.getElementById("tBio").innerHTML=BIO.map(x=>{const ok=b.ok[x.lv]||0,fl=b.fail[x.lv]||0;
     return `<tr${ok>=x.n?' class="done"':''}><td>${x.lv}</td><td>${x.item}</td><td><input type="number" min="0" data-bok="${x.lv}" value="${ok}"> / ${x.n}</td><td><input type="number" min="0" data-bfail="${x.lv}" value="${fl}"></td><td class="small">${x.prize}</td></tr>`;}).join("");
   const h=S.horse;
   document.getElementById("hLv").value=h.lv; document.getElementById("hTgt").value=h.tgt;
-  document.getElementById("hDate").value=h.last?isoD(h.last):""; document.getElementById("hTime").value=h.last?isoT(h.last):"";
+  document.getElementById("hPick").innerHTML=pickHtml("hP",h.last);
   document.getElementById("tHorse").innerHTML=HORSE.map(r=>`<tr class="${r.to<=h.lv?"done":""}"><td>${r.to}</td><td>${r.task}</td><td>${r.where}</td><td>${r.need}</td><td class="small">${r.gives||""}</td></tr>`).join("")+
     `<tr><td colspan="5" class="small">Dal 31 al 40: Caballo de Guerra Poderoso, serve livello Campione (Yohara). Medalla de Caballo: dai mob delle Mazmorra de Monos. ${HORSE_NOTE}</td></tr>`;
 }
@@ -299,6 +333,20 @@ function renderMaps(){
 }
 
 /* ---------- render: recipes + checks ---------- */
+function renderSkills(){
+  document.getElementById("tSkill").innerHTML=SKILLS.map(k=>{const s=S.skills[k.n], need=readsFor(s.g);
+    return `<tr><td>${k.pr}</td><td><b>${k.n}</b></td><td><select data-sg="${k.n}">${GRADES.map(g=>`<option${s.g===g?" selected":""}>${g}</option>`).join("")}</select></td>
+      <td>${need?`<input type="number" min="0" data-sr="${k.n}" value="${s.reads}"> / ${need}`:(s.g.startsWith("G")||s.g==="P"?"servono Piedra Alma":"-")}</td>
+      <td id="skT_${k.pr}"></td><td><button data-sok="${k.n}">Letto: riuscito</button> <button class="grey" data-sko="${k.n}">Letto: fallito</button> <button class="grey" data-skx="${k.n}">Ho usato Exorcismo</button></td></tr>`;}).join("");
+  let tot=0; SKILLS.forEach(k=>{const s=S.skills[k.n]; const i=GRADES.indexOf(s.g); for(let m=Math.max(1,i);m<=10;m++){ tot+= (m===i? Math.max(0,m-s.reads) : m); } if(i===0) tot+=0;});
+  document.getElementById("skillSum").innerHTML=`Letture riuscite che mancano per portare tutte e 6 a G1: <b class="rem">${tot}</b> <span class="small">(stima mia)</span>`;
+  renderSkillTimers();
+}
+function renderSkillTimers(){ SKILLS.forEach(k=>{const s=S.skills[k.n], el=document.getElementById("skT_"+k.pr); if(el) el.innerHTML=timer2(s.last,18,30,"leggere");}); }
+document.addEventListener("click",e=>{const t=e.target, d=t.dataset; let k=d.sok||d.sko||d.skx; if(!k) return; const s=S.skills[k];
+  if(d.sok){ const need=readsFor(s.g); s.reads++; if(need&&s.reads>=need){ s.g=GRADES[GRADES.indexOf(s.g)+1]; s.reads=0; } s.last=Date.now(); }
+  else if(d.sko){ s.last=Date.now(); } else { s.last=null; }
+  save(); render(); });
 function renderRecipes(){
   const box=document.getElementById("recBox"); box.innerHTML="";
   DATA.items.filter(it=>S.items[it.id].use).sort((a,b)=>SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot)||a.lv-b.lv).forEach(it=>{
@@ -325,7 +373,7 @@ function renderChecks(){ document.getElementById("checkBox").innerHTML="<ol>"+CH
 function render(){
   document.getElementById("lvMain").value=S.lvMain; document.getElementById("lvAlt").value=S.lvAlt;
   document.getElementById("showDone").checked=S.showDone;
-  document.getElementById("bHide").textContent=S.hideOff?"Mostra anche quelli non selezionati":"Nascondi quelli non selezionati"; renderStaticTimers(); renderTimers(); renderEquip(); syncMsg(GH.msg); renderMaps(); renderRecipes(); renderChecks();
+  document.getElementById("bHide").textContent=S.hideOff?"Mostra anche quelli non selezionati":"Nascondi quelli non selezionati"; renderStaticTimers(); renderTimers(); renderEquip(); syncMsg(GH.msg); renderMaps(); renderSkills(); renderRecipes(); renderChecks();
 }
 
 /* ---------- events ---------- */
@@ -335,8 +383,10 @@ document.addEventListener("change",e=>{
   if(id==="lvMain") S.lvMain=+t.value||0; else if(id==="lvAlt") S.lvAlt=+t.value||0;
   else if(id==="showDone") S.showDone=t.checked;
   else if(id==="bioQ") S.bio.q=+t.value; else if(id==="bioCd") S.bio.cd=Math.max(0,+t.value||0); else if(id==="bioAcc") S.bio.acc=t.checked;
-  else if(id==="bioDate"||id==="bioTime") setFromInputs("bioDate","bioTime",S.bio);
-  else if(id==="hDate"||id==="hTime") setFromInputs("hDate","hTime",S.horse);
+  else if(/^bioP[DMHI]$/.test(id)) S.bio.last=readPick("bioP");
+  else if(/^hP[DMHI]$/.test(id)){ S.horse.last=readPick("hP"); if(!S.horse.wmax){S.horse.wmin=8;S.horse.wmax=16;} }
+  else if(t.dataset.sg){ const k=S.skills[t.dataset.sg]; k.g=t.value; k.reads=0; }
+  else if(t.dataset.sr){ S.skills[t.dataset.sr].reads=Math.max(0,+t.value||0); }
   else if(id==="hLv") S.horse.lv=Math.max(0,Math.min(40,+t.value||0)); else if(id==="hTgt") S.horse.tgt=Math.max(1,Math.min(40,+t.value||1));
   else if(t.dataset.bok) S.bio.ok[t.dataset.bok]=Math.max(0,+t.value||0);
   else if(t.dataset.bfail) S.bio.fail[t.dataset.bfail]=Math.max(0,+t.value||0);
@@ -352,11 +402,16 @@ document.getElementById("bioOk").onclick=()=>bio(true);
 document.getElementById("bioFail").onclick=()=>bio(false);
 document.getElementById("bioNow").onclick=()=>{S.bio.last=Date.now(); save(); render();};
 document.getElementById("bioUndo").onclick=()=>{const b=S.bio,l=b.log.pop(); if(!l) return; const m=l.ok?b.ok:b.fail; m[l.q]=Math.max(0,(m[l.q]||0)-1); b.last=l.prev; save(); render();};
-function horse(ok){ const h=S.horse; h.log.push({ok,prev:h.last,lv:h.lv}); if(ok){h.ok++; h.lv=Math.min(40,h.lv+1);} else h.fail++; h.last=Date.now(); save(); render(); }
-document.getElementById("hOk").onclick=()=>horse(true);
-document.getElementById("hFail").onclick=()=>horse(false);
-document.getElementById("hNow").onclick=()=>{S.horse.last=Date.now(); save(); render();};
-document.getElementById("hUndo").onclick=()=>{const h=S.horse,l=h.log.pop(); if(!l) return; if(l.ok) h.ok=Math.max(0,h.ok-1); else h.fail=Math.max(0,h.fail-1); h.lv=l.lv; h.last=l.prev; save(); render();};
+function horse(kind){ const h=S.horse; h.log.push({kind,prev:h.last,lv:h.lv,wmin:h.wmin,wmax:h.wmax});
+  if(kind==="ok"){ h.ok++; h.lv=Math.min(40,h.lv+1); const grade=[11,21,31].includes(h.lv); h.wmin=grade?12:8; h.wmax=grade?24:16; }
+  else if(kind==="fail"){ h.fail++; h.wmin=12; h.wmax=24; }
+  else { h.fail++; h.wmin=0; h.wmax=0; }
+  h.last=Date.now(); save(); render(); }
+document.getElementById("hOk").onclick=()=>horse("ok");
+document.getElementById("hFail").onclick=()=>horse("fail");
+document.getElementById("hFailJ").onclick=()=>horse("judge");
+document.getElementById("hNow").onclick=()=>{S.horse.last=Date.now(); if(!S.horse.wmax){S.horse.wmin=8;S.horse.wmax=16;} save(); render();};
+document.getElementById("hUndo").onclick=()=>{const h=S.horse,l=h.log.pop(); if(!l) return; if(l.kind==="ok"||l.ok===true) h.ok=Math.max(0,h.ok-1); else h.fail=Math.max(0,h.fail-1); h.lv=l.lv; h.last=l.prev; h.wmin=l.wmin; h.wmax=l.wmax; save(); render();};
 document.getElementById("bHide").onclick=()=>{S.hideOff=!S.hideOff; save(); render();};
 document.getElementById("bExport").onclick=()=>{const ta=document.getElementById("taState"); ta.value=JSON.stringify(S); ta.select(); try{document.execCommand("copy");}catch(_){} };
 document.getElementById("bImport").onclick=()=>{try{const v=JSON.parse(document.getElementById("taState").value); S=v; fix(); save(); render();}catch(_){alert("Testo non valido");}};
