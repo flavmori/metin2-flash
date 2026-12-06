@@ -97,6 +97,7 @@ details summary{cursor:pointer;color:var(--blue);font-weight:600;margin:4px 0}
   <h2 data-t="secMaps"></h2>
   <div class="small" style="margin-bottom:8px" id="mapsNote"></div>
   <label><input type="checkbox" id="showDone"> <span data-t="showDone"></span></label>
+  <button type="button" id="qToggle" style="margin-left:10px"></button>
   <div id="mapBox" style="margin-top:8px"></div>
 </section>
 
@@ -180,6 +181,8 @@ const T={
  mapsNote:["Mappe in ordine di livello dei mostri. {main} verde = lo farmi bene col main; {alt} verde = con l'alt. Giallo = cade meno. Rosso = quasi non cade. Righe {item} = equip da droppare.","Mapas ordenados por nivel de los monstruos. {main} verde = lo farmeas bien con el main; {alt} verde = con el alt. Amarillo = cae menos. Rojo = casi no cae. Filas {item} = equipo que hay que soltar.","Maps sorted by monster level. Green {main} = your main farms it well; green {alt} = your alt does. Yellow = drops less. Red = barely drops. {item} rows = gear to drop."],
  showDone:["Mostra anche i materiali e le missioni già completi","Mostrar también los materiales y misiones completos","Show completed materials and quests too"],
  qNote:["Righe {q} = missioni sbloccate dal livello del main, nella mappa dove partono. Spunta Fatta quando la finisci.","Filas {q} = misiones desbloqueadas por el nivel del main, en el mapa donde empiezan. Marca Hecha al terminarla.","{q} rows = quests unlocked by your main level, in the map where they start. Tick Done when finished."],
+ qHide:["Nascondi missioni","Ocultar misiones","Hide quests"], qShow:["Mostra missioni","Mostrar misiones","Show quests"],
+ qPage:["Sono alla pagina:","Voy por la página:","I'm at page:"], qAllDone:["tutte fatte","todas hechas","all done"],
  qTag:["MISSIONE","MISIÓN","QUEST"], qCheck:["da verificare","por verificar","to check"], qFrom:["Parte da","Empieza con","Starts at"],
  qAfter:["Prima finisci:","Antes termina:","First finish:"], qDone:["Fatta","Hecha","Done"],
  material:["Materiale","Material","Material"], fromWho:["Da chi (liv.)","De quién (nv.)","From (lv.)"], whoFarms:["Chi lo farma","Quién lo farmea","Who farms it"],
@@ -609,12 +612,67 @@ const QUESTS=[
   st:[["Parla con {Soon}","Habla con {Soon}","Talk to {Soon}"],["Uccidi {Elite Esoteric Tormentor} ({Hwang Temple}) fino a Sciarpa, Dottrina e Traduzione","Mata {Elite Esoteric Tormentor} ({Hwang Temple}) hasta Bufanda, Doctrina y Traducción","Kill {Elite Esoteric Tormentor} ({Hwang Temple}) for Scarf, Doctrine and Translation"],["Torna da {Soon}","Vuelve con {Soon}","Back to {Soon}"]],
   rw:"7M EXP + {Book of the Leader}"}
 ];
+Object.assign(DATA.names,{"Peddler":{es:"Peddler",it:"Mercante Ambulante"},"Yang-Shin":{es:"Yang-Shin",it:"Yang-Shin"},"Yu-Hwan":{es:"Yu-Hwan",it:"Yu-Hwan"},
+ "Admiral Angmur":{es:"Almirante Angmur",it:"Ammiraglio Angmur"},"Seon-Pyeong":{es:"Seon-Pyeong",it:"Seon-Pyeong"},"Yak-Hwan":{es:"Yak-Hwan"},"Yon-I-Walker":{es:"Yon-I-Walker"},
+ "Weol Monument":{es:"Monumento Weol"},"Sage King's Symbol":{es:"Símbolo del Rey Sabio"},"Dragon Medal":{es:"Medalla del Drag\u00f3n"},"Spider Key":{es:"Llave Arácnida"},
+ "Magic Iron Ore":{es:"Mineral de Hierro Mágico"},"Lucky Medal":{es:"Medalla de la Suerte"},"Alchemist":{es:"Alquimista"},"Teleporter":{es:"Teletransportador"}});
+// diary of Uriel: seq = only the next page not done is shown
+const DIARY=[
+ [1,32,["Vai dal {Peddler} ({Village 2}): portagli 20 Spade d'Argento (le compri dall'armaiolo), poi vai al {Weol Monument}","Ve con el {Peddler} ({Village 2}): llévale 20 Espadas de Plata (de la tienda de armas), luego al {Weol Monument}","Go to the {Peddler} ({Village 2}) with 20 Silver Swords, then the {Weol Monument}"],"Lágrima Diosa"],
+ [2,32,["Vai da {Yang-Shin} ({Village 2}), uccidi Stregone Orco d'Élite","Ve con {Yang-Shin} ({Village 2}), mata Hechicero Orco Élite","Go to {Yang-Shin} ({Village 2}), kill Elite Orc Sorcerer"],"10 Bandera Blanca"],
+ [3,40,["Uccidi Fanatico Oscuro Superbo","Mata Fanático Oscuro Soberbio","Kill Proud Dark Fanatic"],"Bendición de la Vida"],
+ [4,40,["Mazmorra dei Monos (deserto): leggi il Monumento Wha e il Monumento Su","Mazmorra de monos (desierto): lee el Monumento Wha y el Monumento Su","Ape Dungeon (desert): read the Wha and Su Memorials"],"Bendición mágica"],
+ [5,40,["Vai dal Capitano, poi da Nakajima, uccidi Capitano Bestiale","Ve con el Capitán, luego con Nakajima, mata Capitán Bestial","Captain, then Nakajima, kill Bestial Captain"],"Bendición mágica"],
+ [6,47,["{Spider Dungeon 1}: vai al Monumento Mok","{Spider Dungeon 1}: ve al Monumento Mok","{Spider Dungeon 1}: go to the Mok Memorial"],"Bendición del Dragón"],
+ [7,47,["Vai da {Yu-Hwan} ({Village 2}), uccidi Bandito del Deserto, torna da {Yu-Hwan}","Ve con {Yu-Hwan} ({Village 2}), mata Bandido del Desierto, vuelve con {Yu-Hwan}","Go to {Yu-Hwan} ({Village 2}), kill Desert Outlaw, back to {Yu-Hwan}"],"3M EXP"],
+ [8,47,["Uccidi Spadaccino Serpente e Arciere Serpente","Mata Espadachín Serpiente y Arquero Serpiente","Kill Snake Swordsman and Snake Archer"],"20 Cabo valor"],
+ [9,50,["Uccidi Ragno Soldato Superbo","Mata Araña Soldado Soberbia","Kill Proud Soldier Spider"],"{Sage King's Symbol}"],
+ [10,50,["{Mount Sohan}: clicca la Cassa vecchia con fogli","{Mount Sohan}: pulsa la Caja vieja con papeles","{Mount Sohan}: click the Old Box with Papers"],"{Sage King's Glove}"],
+ [11,50,["Uccidi Ragno Artiglio Velenoso","Mata Araña Garra Veneno","Kill Claw Poison Spider"],"{Dragon Medal}"],
+ [12,55,["Visita il {Weol Monument} in tutti e 3 i regni","Visita el {Weol Monument} en los 3 reinos","Visit the {Weol Monument} in all 3 kingdoms"],"6,5M EXP"],
+ [13,55,["Uccidi Uomo Nero finché la missione cambia, poi vai al Monumento Gum","Mata Hombre del Saco hasta que cambie la misión, luego ve al Monumento Gum","Kill Bogeyman until the quest changes, then the Gum Memorial"],"7M EXP + {Book of the Leader}"]
+];
+DIARY.forEach(([p,lv,step,rw])=>QUESTS.push({id:"diary"+p,lv,pr:p>=9&&p<=11?"must":"opt",npc:"Uriel",start:"Village 1",seq:"diary",
+ n:[`Diario di Uriel, pagina ${p}`,`La página del libro secreto ${p}`,`The secret book (Diary page ${p})`],
+ st:[["Parla con {Uriel}","Habla con {Uriel}","Talk to {Uriel}"],step,["Prendi la pagina e torna da {Uriel}","Coge la página y vuelve con {Uriel}","Get the page, back to {Uriel}"]],rw}));
+QUESTS.push(
+ {id:"epig",lv:50,pr:"opt",npc:"Captain",start:"Village 1",chk:1,n:["L'Epigrafe*","El Epígrafe","The Epigraph*"],
+  st:[["Dal Capitano prendi il pass per {Spider Dungeon 2}","Con el Capitán coge el pase para {Spider Dungeon 2}","Get the {Spider Dungeon 2} pass from the Captain"],["In {Spider Dungeon 3} copia l'iscrizione, poi Capitano e {Uriel}","En {Spider Dungeon 3} copia la inscripción, luego Capitán y {Uriel}","Copy the inscription in {Spider Dungeon 3}, then Captain and {Uriel}"],["Porta i pezzi di ragno che chiede {Uriel}","Lleva las partes de araña que pide {Uriel}","Bring the spider parts {Uriel} asks for"]],rw:"{Spider Key}"},
+ {id:"lct",lv:90,pr:"chain",npc:"Lee Chung",start:"Hwang Temple",n:["Lee Chung's task*","La tarea de Lee Chung*","Lee Chung's task"],
+  st:[["Parla con {Lee Chung}","Habla con {Lee Chung}","Talk to {Lee Chung}"],["Usa il {Teleporter} per andare a {Cape Dragon Fire}","Usa el {Teleporter} para ir a {Cape Dragon Fire}","Use the {Teleporter} to {Cape Dragon Fire}"]],rw:["Apre {Cape Dragon Fire}","Abre {Cape Dragon Fire}","Opens {Cape Dragon Fire}"]},
+ {id:"sp1",lv:92,pr:"must",npc:"Seon-Pyeong",start:"Valley of Seungryong",n:["Ricerca di Seon-Pyeong*","La investigación de Seon-Pyeong","The research of Seon-Pyeong"],
+  st:[["Parla con {Seon-Pyeong}","Habla con {Seon-Pyeong}","Talk to {Seon-Pyeong}"],["{Grotto of Exile}: uccidi {Underworld Ice Golem} e {Underworld Ice Man} fino a 10 Gioielli del Rancore","{Grotto of Exile}: mata {Underworld Ice Golem} y {Underworld Ice Man} hasta 10 Joyas del Rencor","{Grotto of Exile}: kill {Underworld Ice Golem} and {Underworld Ice Man} for 10 Jewels of Resentment"],["Torna da {Seon-Pyeong} e scegli il premio","Vuelve con {Seon-Pyeong} y elige el premio","Back to {Seon-Pyeong}, pick a reward"]],
+  rw:["A scelta, per sempre: +1.000 PV o +120 difesa o +50 attacco","A elegir, para siempre: +1.000 PV o +120 defensa o +50 ataque","Pick one, permanent: +1,000 HP or +120 def or +50 attack"]},
+ {id:"sp2",lv:94,pr:"must",npc:"Seon-Pyeong",start:"Valley of Seungryong",req:"sp1",n:["Ricerca di Seon-Pyeong 2*","La investigación de Seon-Pyeong 2","The research of Seon-Pyeong 2"],
+  st:[["Parla con {Seon-Pyeong}","Habla con {Seon-Pyeong}","Talk to {Seon-Pyeong}"],["Uccidi Arciere e Comandante Setaou fino a 20 Gioielli della Saggezza","Mata Arquero y Comandante Setaou hasta 20 Joyas de la Sabiduría","Kill Setaou Archer and Commander for 20 Jewels of Wisdom"],["Uccidi Generale Huashin o Beran-Setaou per la Pietra dell'Anima","Mata General Huashin o Beran-Setaou para la Piedra Alma","Kill General Huashin or Beran-Setaou for the Soul Stone"],["Torna da {Seon-Pyeong} e scegli il premio","Vuelve con {Seon-Pyeong} y elige el premio","Back to {Seon-Pyeong}, pick a reward"]],
+  rw:["A scelta, per sempre: +1.100 PV o +140 difesa o +60 attacco","A elegir, para siempre: +1.100 PV o +140 defensa o +60 ataque","Pick one, permanent: +1,100 HP or +140 def or +60 attack"]},
+ {id:"mill",lv:93,pr:"must",npc:"Octavio",start:"Village 1",chk:1,n:["La ricetta del Millennio*","La receta del Milenio","The Millennium Recipe"],
+  st:[["Parla con {Octavio}","Habla con {Octavio}","Talk to {Octavio}"],["Porta 200 Radice Gango, 200 Fungo Tue, 200 Rosa Alpina","Lleva 200 Raíz Gango, 200 Fungicida, 200 Rosa Alpina","Bring 200 Gango Root, 200 Tue Fungus, 200 Alpine Rose"],["Aspetta 24 ore e torna da {Octavio}","Espera 24 horas y vuelve con {Octavio}","Wait 24h, back to {Octavio}"]],rw:"31M EXP + 5 {Blessing Scroll}"},
+ {id:"bgold",lv:94,pr:"must",npc:"Admiral Angmur",start:"Cape Dragon Fire",req:"lct",chk:1,n:["L'oro delle Montagne del Tuono*","El oro de la Montaña Estruendosa","Black Gold"],
+  st:[["Parla con {Admiral Angmur}, poi con l'{Alchemist}","Habla con {Admiral Angmur}, luego con el {Alchemist}","Talk to {Admiral Angmur}, then the {Alchemist}"],["Montagne del Tuono: uccidi i Ciclopi fino a 30 Oro Nero","Montañas Estruendosas: mata Cíclopes hasta 30 Oro Negro","Thunder Mountains: kill Cyclops for 30 Black Gold"],["Consegna all'{Alchemist} (può fallire), poi {Admiral Angmur}","Entrega al {Alchemist} (puede fallar), luego {Admiral Angmur}","Give to the {Alchemist} (can fail), then {Admiral Angmur}"]],rw:"26M EXP + 5 {Exorcism Scroll}"},
+ {id:"giants",lv:94,pr:"must",npc:"Admiral Angmur",start:"Cape Dragon Fire",req:"lct",chk:1,n:["Indebolire i Giganti*","Debilitar a los Gigantes","Weaken the Giants"],
+  st:[["Parla con {Admiral Angmur}","Habla con {Admiral Angmur}","Talk to {Admiral Angmur}"],["Uccidi Re Wubba fino ai 9 pezzi del Totem","Mata Rey Wubba hasta los 9 trozos del Tótem","Kill King Wubba for the 9 Totem pieces"],["Torna da {Admiral Angmur}","Vuelve con {Admiral Angmur}","Back to {Admiral Angmur}"]],rw:"37M EXP + 2 {Stone of the Blacksmith} + {Magic Iron Ore}"},
+ {id:"ogre",lv:95,pr:"must",npc:"Admiral Angmur",start:"Cape Dragon Fire",req:"lct",chk:1,n:["I Grandi Orchi*","Los Grandes Ogros","Stop the Processing"],
+  st:[["Parla con {Admiral Angmur}","Habla con {Admiral Angmur}","Talk to {Admiral Angmur}"],["Uccidi il Grande Orco","Mata al Gran Ogro","Kill The Great Ogre"],["Torna da {Admiral Angmur}","Vuelve con {Admiral Angmur}","Back to {Admiral Angmur}"]],rw:"33M EXP + {Concentrated Reading} + {Dragon Medal}"},
+ {id:"curse",lv:95,pr:"must",npc:"Admiral Angmur",start:"Cape Dragon Fire",req:"lct",chk:1,n:["La maledizione della vita*","La maldición de la vida","Curse of Life"],
+  st:[["Parla con {Admiral Angmur}","Habla con {Admiral Angmur}","Talk to {Admiral Angmur}"],["Uccidi Mago Lemure fino alla Tavola Lemure","Mata Mago Lemur hasta el Panel Lemur","Kill Lemures Magician for the Lemures Tablet"],["Torna da {Admiral Angmur}","Vuelve con {Admiral Angmur}","Back to {Admiral Angmur}"]],rw:"31M EXP + 5 {Blessing Scroll}"},
+ {id:"fort2",lv:98,pr:"must",npc:"Admiral Angmur",start:"Cape Dragon Fire",req:"lct",chk:1,n:["La ricostruzione del forte II*","La reconstrucción del fuerte II","Reconstruction of the Fort"],
+  st:[["Parla con {Admiral Angmur}","Habla con {Admiral Angmur}","Talk to {Admiral Angmur}"],["Uccidi i mostri Tritone fino a 100 Lance di Tritone","Mata los monstruos Tritón hasta 100 Lanzas de Tritón","Kill Triton mobs for 100 Triton Spears"],["Torna da {Admiral Angmur}","Vuelve con {Admiral Angmur}","Back to {Admiral Angmur}"]],rw:"43M EXP + 2 {Stone of the Blacksmith}"},
+ {id:"engr",lv:101,pr:"must",npc:"Yon-I-Walker",start:"Cape Dragon Fire",chk:1,n:["Decifrare l'incisione*","Descifrar el Grabado","Decipher the Engraving"],
+  st:[["Parla con {Yon-I-Walker}","Habla con {Yon-I-Walker}","Talk to {Yon-I-Walker}"],["Uccidi il Re Fiamma per il suo sangue","Mata al Rey Llama para su sangre","Kill the Flame King for its blood"],["Torna da {Yon-I-Walker}, poi aspetta 24 ore","Vuelve con {Yon-I-Walker}, luego espera 24 horas","Back to {Yon-I-Walker}, then wait 24h"]],rw:"49M EXP + {Concentrated Reading} + {Dragon Medal}"},
+ {id:"bm102",lv:102,pr:"must",npc:"Yon-I-Walker",start:"Cape Dragon Fire",chk:1,n:["Materia Nera*","Materia Negra (Puertas del Infierno)","Black Matter (Level 102)"],
+  st:[["Parla con {Yon-I-Walker}","Habla con {Yon-I-Walker}","Talk to {Yon-I-Walker}"],["{Red Dragon Fortress}: uccidi mostri fino a 10 Materia Nera","{Red Dragon Fortress}: mata monstruos hasta 10 Materia Negra","{Red Dragon Fortress}: kill mobs for 10 Black Matter"],["Torna da {Yon-I-Walker}","Vuelve con {Yon-I-Walker}","Back to {Yon-I-Walker}"]],rw:"52M EXP + 5 {Blessing Scroll}"},
+ {id:"reddr",lv:105,pr:"must",npc:"Yak-Hwan",start:"Cape Dragon Fire",chk:1,n:["Il Drago Rosso*","El Dragón Rojo","The Red Dragon*"],
+  st:[["Parla con {Yak-Hwan}: ti dà un Anello di Samael","Habla con {Yak-Hwan}: te da un Anillo de Samael","Talk to {Yak-Hwan}: you get a Samael Ring"],["{Red Dragon Fortress}: usa l'anello sulla Lapide di Taramor","{Red Dragon Fortress}: usa el anillo en la Lápida de Taramor","{Red Dragon Fortress}: use the ring on Taramor's gravestone"],["Torna da {Yak-Hwan}","Vuelve con {Yak-Hwan}","Back to {Yak-Hwan}"]],rw:"49M EXP + {Concentrated Reading} + 5 {Exorcism Scroll}"}
+);
 const QPR={must:["Da fare","Hay que hacerla","Must do"],chain:["Sblocca le altre","Desbloquea las demás","Unlocks the rest"],opt:["Solo se di strada","Solo si te pilla de camino","Only if on your way"]};
 function questRow(q){ const L=LI[LANG], done=!!S.quests[q.id], rq=q.req&&!S.quests[q.req]?QUESTS.find(x=>x.id===q.req):null;
   const name=q.n[L].replace("*",'<span class="miss">*</span>');
   return `<tr class="${done?"done":""}" style="background:#2a1f45"><td><span class="tag t-quest">${t("qTag")}</span> <b>${name}</b> <span class="small">(${t("lv")} ${q.lv})</span><br><span class="tag t-${q.pr}">${QPR[q.pr][L]}</span>${q.chk?` <span class="tag t-na">${t("qCheck")}</span>`:""}</td>
    <td colspan="5"><span class="small">${t("qFrom")}</span> <b>${N(q.npc)}</b>${rq?`<div class="small rem">${t("qAfter")} ${rq.n[L].replace("*","")}</div>`:""}<ol class="qsteps">${q.st.map(s=>`<li>${fill(s[L])}</li>`).join("")}</ol></td>
-   <td><b>${fill(Array.isArray(q.rw)?q.rw[L]:q.rw)}</b><br><label class="small"><input type="checkbox" data-q="${q.id}"${done?" checked":""}> ${t("qDone")}</label></td></tr>`; }
+   <td><b>${fill(Array.isArray(q.rw)?q.rw[L]:q.rw)}</b><br><label class="small"><input type="checkbox" data-q="${q.id}"${done?" checked":""}> ${t("qDone")}</label>${q.seq?seqPick(q.seq):""}</td></tr>`; }
+function seqPick(seq){ const list=QUESTS.filter(x=>x.seq===seq), cur=list.findIndex(x=>!S.quests[x.id]);
+  return `<div class="small" style="margin-top:4px">${t("qPage")} <select data-qseq="${seq}">${list.map((x,i)=>`<option value="${i}"${i===cur?" selected":""}>${i+1}</option>`).join("")}<option value="${list.length}"${cur<0?" selected":""}>${t("qAllDone")}</option></select></div>`; }
 function byMap(list){ const seen={}, out=[]; (list||[]).forEach(s=>{ if(!seen[s.map]){ seen[s.map]=1; out.push(s); } }); return out.slice(0,3); }
 function renderMaps(){
   const {need,why}=needs(); const groups={};
@@ -627,7 +685,8 @@ function renderMaps(){
   });
   ITEMS.forEach(it=>{ const st=S.items[it.id]; if(!st.use||st.cur>=0||!it.drops||!it.drops.length) return;
     byMap(it.drops).forEach((d,ix,arr)=>{ (groups[d.map]=groups[d.map]||[]).push({item:it,src:d,other:ix>0,alts:arr.filter((_,j)=>j!==ix).slice(0,2)}); }); });
-  QUESTS.forEach(q=>{ if((S.lvMain||0)<q.lv) return; if(S.quests[q.id]&&!S.showDone) return;
+  if(!S.hideQuests) QUESTS.forEach(q=>{ if((S.lvMain||0)<q.lv) return; if(S.quests[q.id]&&!S.showDone) return;
+    if(q.seq&&!S.quests[q.id]&&QUESTS.find(x=>x.seq===q.seq&&!S.quests[x.id])!==q) return;
     (groups[q.start]=groups[q.start]||[]).push({quest:q,src:{lv:null}}); });
   const special=["@fishing","@shop","@chests","@monkey","@check"];
   const lvOf=g=>{const v=groups[g].filter(x=>!x.quest).map(x=>x.src.lv).filter(x=>x!=null);return v.length?Math.min(...v):(groups[g].some(x=>x.quest)?-1:999);};
@@ -681,6 +740,7 @@ function render(){
   applyStatic();
   document.getElementById("lvMain").value=S.lvMain; document.getElementById("lvAlt").value=S.lvAlt;
   document.getElementById("showDone").checked=S.showDone;
+  document.getElementById("qToggle").textContent=S.hideQuests?t("qShow"):t("qHide");
   renderStaticTimers(); renderTimers(); renderEquip(); syncMsg(); renderMaps(); renderDates(); renderTim(); renderSkills(); renderRecipes(); renderChecks();
 }
 
@@ -695,7 +755,9 @@ document.addEventListener("change",e=>{
   if(id==="lang"){ S.lang=LANG=tg.value; save(); render(); return; }
   if(id==="lvMain") S.lvMain=+tg.value||0; else if(id==="lvAlt") S.lvAlt=+tg.value||0;
   else if(id==="showDone") S.showDone=tg.checked;
-  else if(d.q){ S.quests[d.q]=tg.checked; }
+  else if(d.qseq){ const n=+tg.value; QUESTS.filter(x=>x.seq===d.qseq).forEach((x,i)=>{ S.quests[x.id]=i<n; }); }
+  else if(d.q){ S.quests[d.q]=tg.checked; const q=QUESTS.find(x=>x.id===d.q);
+    if(q&&q.seq&&tg.checked){ for(const x of QUESTS){ if(x===q) break; if(x.seq===q.seq) S.quests[x.id]=true; } } }
   else if(id==="bioQ") S.bio.q=+tg.value; else if(id==="bioCd") S.bio.cd=Math.max(0,+tg.value||0); else if(id==="bioAcc") S.bio.acc=tg.checked;
   else if(/^bioP[DMHI]$/.test(id)) S.bio.last=readPick("bioP");
   else if(/^hP[DMHI]$/.test(id)) S.horse.last=readPick("hP");
@@ -713,6 +775,7 @@ document.addEventListener("change",e=>{
   save(); render();
 });
 document.addEventListener("click",e=>{ const d=e.target.dataset;
+  if(e.target.id==="qToggle"){ S.hideQuests=!S.hideQuests; save(); render(); return; }
   if(d.tok!=null){ S.timers[+d.tok].last=Date.now(); save(); render(); return; }
   if(d.tdel!=null){ if(confirm(t("removeTimer"))){ S.timers.splice(+d.tdel,1); save(); render(); } return; }
   const k=d.sok||d.sko||d.skx; if(!k) return; const s=S.skills[k];
