@@ -25,7 +25,8 @@ tr.done td{color:var(--ok)}
 tr.off td{color:#c7d0db}
 .tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:12px;font-weight:600;white-space:nowrap}
 .t-ok{background:#14532d;color:#dcfce7}.t-mid{background:#713f12;color:#fef9c3}.t-bad{background:#7f1d1d;color:#fee2e2}.t-na{background:#334155;color:#f1f5f9}
-.t-item{background:#2563eb;color:#fff}
+.t-item{background:#2563eb;color:#fff}.t-quest{background:#7c3aed;color:#fff}.t-must{background:#b91c1c;color:#fff}.t-chain{background:#a16207;color:#fff}.t-opt{background:#475569;color:#fff}
+.qsteps{margin:4px 0 0 18px;padding:0}.qsteps li{margin:2px 0}
 .rem{font-weight:700;color:var(--org)}.zero{color:var(--ok);font-weight:700}
 .small{font-size:12px;color:#d6dde6}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -177,7 +178,10 @@ const T={
  howChests:["Solo da bauli di boss alti","Solo de cofres de jefes altos","Only from high boss chests"], dragonNote:["Si trasferisce solo se lo indossi","Solo se traslada si lo llevas puesto","Only transfers if worn"],
  secMaps:["Dove vado e cosa prendo","Adónde voy y qué cojo","Where to go and what to take"],
  mapsNote:["Mappe in ordine di livello dei mostri. {main} verde = lo farmi bene col main; {alt} verde = con l'alt. Giallo = cade meno. Rosso = quasi non cade. Righe {item} = equip da droppare.","Mapas ordenados por nivel de los monstruos. {main} verde = lo farmeas bien con el main; {alt} verde = con el alt. Amarillo = cae menos. Rojo = casi no cae. Filas {item} = equipo que hay que soltar.","Maps sorted by monster level. Green {main} = your main farms it well; green {alt} = your alt does. Yellow = drops less. Red = barely drops. {item} rows = gear to drop."],
- showDone:["Mostra anche i materiali già completi","Mostrar también los materiales completos","Show completed materials too"],
+ showDone:["Mostra anche i materiali e le missioni già completi","Mostrar también los materiales y misiones completos","Show completed materials and quests too"],
+ qNote:["Righe {q} = missioni sbloccate dal livello del main, nella mappa dove partono. Spunta Fatta quando la finisci.","Filas {q} = misiones desbloqueadas por el nivel del main, en el mapa donde empiezan. Marca Hecha al terminarla.","{q} rows = quests unlocked by your main level, in the map where they start. Tick Done when finished."],
+ qTag:["MISSIONE","MISIÓN","QUEST"], qCheck:["da verificare","por verificar","to check"], qFrom:["Parte da","Empieza con","Starts at"],
+ qAfter:["Prima finisci:","Antes termina:","First finish:"], qDone:["Fatta","Hecha","Done"],
  material:["Materiale","Material","Material"], fromWho:["Da chi (liv.)","De quién (nv.)","From (lv.)"], whoFarms:["Chi lo farma","Quién lo farmea","Who farms it"],
  need:["Serve","Hace falta","Need"], missing:["Mancano","Faltan","Missing"], forWhat:["Per cosa","Para qué","For"],
  itemTag:["OGGETTO","OBJETO","ITEM"], alsoElse:["cade anche altrove","cae también en otro sitio","drops elsewhere too"], also:["anche:","también:","also:"],
@@ -345,7 +349,7 @@ function fix(){
   S.skills=S.skills||{};
   Object.keys(S.skills).forEach(k=>{ if(OLD_SKILL[k]&&!S.skills[OLD_SKILL[k]]){ S.skills[OLD_SKILL[k]]=S.skills[k]; delete S.skills[k]; } });
   SKILLS.forEach(k=>{ const s=S.skills[k.n]; if(typeof s==="string") S.skills[k.n]={g:(s==="sotto M1"?"<M1":s),reads:0,last:null}; else if(!s||!s.g) S.skills[k.n]={g:(PROF==="flavmori"?"M2":"<M1"),reads:0,last:null}; else if(s.g==="sotto M1") s.g="<M1"; });
-  S.hideOff=S.hideOff??true;
+  S.hideOff=S.hideOff??true; S.quests=S.quests||{};
 }
 try{ if(!localStorage.getItem(KEY)){ const v3=JSON.parse(localStorage.getItem("m2flash_v3")||"null");
   if(v3){ const ren={}; DATA.items.forEach(it=>{ if(it.cls==="ninja") ren[it.id.replace(/^ninja_/,"")]=it.id; });
@@ -450,7 +454,7 @@ function applyStatic(){
   document.getElementById("hBioTitle").innerHTML=N("Biologist Chaegirab");
   document.getElementById("accName").textContent="Acelerador";
   document.getElementById("equipNote").innerHTML=t("equipNote",{a:`<span class="tag t-ok">${t("tierFlash")}</span>`,b:`<span class="tag t-mid">${t("tierEnd")}</span>`,c:`<span class="tag t-bad">${t("tierAfter")}</span>`})+" "+t("missNote");
-  document.getElementById("mapsNote").innerHTML=t("mapsNote",{main:'<span class="tag t-ok">main</span>',alt:'<span class="tag t-ok">alt</span>',item:`<span class="tag t-item">${t("itemTag")}</span>`});
+  document.getElementById("mapsNote").innerHTML=t("mapsNote",{main:'<span class="tag t-ok">main</span>',alt:'<span class="tag t-ok">alt</span>',item:`<span class="tag t-item">${t("itemTag")}</span>`})+" "+t("qNote",{q:`<span class="tag t-quest">${t("qTag")}</span>`});
   document.getElementById("horseNote").innerHTML=t("horseNote",{m:N("Medalla de Caballo")});
   document.getElementById("skillNote").innerHTML=t("skillNote",{ss:N("Soul Stone"),ex:N("Exorcism Scroll")});
   document.getElementById("skTitle").textContent=t("secSkills",{c:t("cls_"+PROFILES[PROF].cls)});
@@ -546,6 +550,70 @@ function renderEquip(){
     box.insertAdjacentHTML("beforeend",`<h3>${slotName(sl)}</h3><table><thead><tr><th>${t("use")}</th><th>${t("item")}</th><th>${t("lv")}</th><th>${t("stats")}</th><th>${t("howGet")}</th><th>${t("have")}</th><th>${t("target")}</th><th>${t("stillNeed")}</th></tr></thead><tbody>${rows}</tbody></table>`);
   });
 }
+/* ===================== quests (start map + steps) ===================== */
+Object.assign(DATA.names,{
+ "Village 1":{es:"Pueblo 1 (Yongan / Joan / Pyungmoo)",it:"Villaggio 1 (Yongan / Joan / Pyungmoo)",en:"Village 1 (Yongan / Joan / Pyungmoo)"},
+ "Village 2":{es:"Pueblo 2 (Bokjung / Bakra / Yayang)",it:"Villaggio 2 (Bokjung / Bakra / Yayang)",en:"Village 2 (Bokjung / Bakra / Yayang)"},
+ "Doyyumhwan":Object.assign({es:"Tierra de Fuego",it:"Terra di Fuoco"},DATA.names["Doyyumhwan"]||{}),
+ "Researcher's Elixir":{es:"Elixir del Investigador",it:"Elisir del Ricercatore"},
+ "Flame Ghost":{es:"Fantasma Llama"},"Old Gravestone":{es:"Lápida Antigua"},"Dark Shrine":{es:"Altar Oscuro"},
+ "Lee Chung":{es:"Lee Chung",it:"Lee Chung"},"Soon":{es:"Soon",it:"Soon"},"Heuk-Young":{es:"Heuk-Young",it:"Heuk-Young"},
+ "Taurean":{es:"Taurean",it:"Taurean"},"Octavio":{es:"Octavio",it:"Octavio"},"Harang":{es:"Harang",it:"Harang"},
+ "City Guard":{es:"Guardián",it:"Guardiano della Città"},"Sage King's Glove":{es:"Guante del Rey Sabio"},
+ "Stone of the Blacksmith":{es:"Piedra del Herrero"},"Fruit of Life":{es:"Fruta de la Vida"},"Book of the Leader":{es:"Libro del Líder"},
+ "Sura Skeleton":{es:"Esqueleto de Sura"},"Scroll of War":{es:"Pergamino de la Guerra"}
+});
+// pr: must = da fare, chain = sblocca le successive, opt = solo se sei di strada
+const QUESTS=[
+ {id:"dn1",lv:60,pr:"must",npc:"Uriel",start:"Village 1",n:["Dark Nation I*","La Nación Oscura I","Dark Nation I"],
+  st:[["Parla con {Uriel}","Habla con {Uriel}","Talk to {Uriel}"],["Vai al {Mount Sohan} e clicca la {Old Gravestone} (copi l'iscrizione)","Ve al {Mount Sohan} y pulsa la {Old Gravestone} (copias la inscripción)","Go to {Mount Sohan}, click the {Old Gravestone}"],["Torna da {Uriel}","Vuelve con {Uriel}","Back to {Uriel}"]],
+  rw:"10 {Exorcism Scroll}"},
+ {id:"dn2",lv:60,pr:"must",npc:"Uriel",start:"Village 1",req:"dn1",n:["Dark Nation II*","La Nación Oscura II","Dark Nation II"],
+  st:[["Parla con {Uriel}","Habla con {Uriel}","Talk to {Uriel}"],["Uccidi {Evil Tree} ({Lungsam}) fino a 1 Documento Antico, torna da {Uriel}","Mata {Evil Tree} ({Lungsam}) hasta 1 Documento Antiguo, vuelve con {Uriel}","Kill {Evil Tree} ({Lungsam}) for 1 Old Document, back to {Uriel}"],["Di nuovo {Evil Tree} fino a 9 Documenti, torna da {Uriel}","Otra vez {Evil Tree} hasta 9 Documentos, vuelve con {Uriel}","Again {Evil Tree} for 9 Documents, back to {Uriel}"]],
+  rw:"3 {Concentrated Reading}"},
+ {id:"diary",lv:66,pr:"must",npc:"Uriel",start:"Village 1",req:"dn2",n:["Il Diario","El Diario","The Diary"],
+  st:[["Parla con {Uriel}","Habla con {Uriel}","Talk to {Uriel}"],["Uccidi il {Demon King} in cima alla {Demon Tower}","Mata al {Demon King} arriba en la {Demon Tower}","Kill the {Demon King} at the top of {Demon Tower}"],["Torna da {Uriel}","Vuelve con {Uriel}","Back to {Uriel}"]],
+  rw:"3 {Blessing Scroll}"},
+ {id:"anon",lv:66,pr:"chain",npc:"City Guard",start:"Village 1",req:"diary",chk:1,n:["Anonymous Letter*","Carta Anónima","Anonymous Letter"],
+  st:[["Parla con il {City Guard}, poi con {Lee Chung} ({Hwang Temple})","Habla con el {City Guard}, luego con {Lee Chung} ({Hwang Temple})","Talk to the {City Guard}, then {Lee Chung} ({Hwang Temple})"],["Uccidi 200 {Red Dryad} ({Red Forest}) entro 30 minuti. Contano anche quelle del gruppo","Mata 200 {Red Dryad} ({Red Forest}) en 30 minutos. Cuentan también las del grupo","Kill 200 {Red Dryad} ({Red Forest}) in 30 minutes. Party kills count"],["Torna da {Lee Chung}","Vuelve con {Lee Chung}","Back to {Lee Chung}"]],
+  rw:["2,9M EXP. Apre la catena di {Lee Chung}","2,9M EXP. Abre la cadena de {Lee Chung}","2.9M EXP. Opens the {Lee Chung} chain"]},
+ {id:"disc",lv:72,pr:"chain",npc:"Lee Chung",start:"Hwang Temple",req:"anon",n:["The Discovery*","El Descubrimiento","The Discovery"],
+  st:[["Parla con {Lee Chung}","Habla con {Lee Chung}","Talk to {Lee Chung}"],["Nel {Red Forest} trova la Lastra Rovinata e prendi la nota","En el {Red Forest} busca la Losa Deteriorada y coge la nota","In {Red Forest} find the Worn Stone Tablet"],["Torna da {Lee Chung}","Vuelve con {Lee Chung}","Back to {Lee Chung}"]],
+  rw:"3,1M EXP"},
+ {id:"icy",lv:72,pr:"must",npc:"Lee Chung",start:"Hwang Temple",req:"disc",n:["Icy Treasure*","Tesoro Gélido","Icy Treasure"],
+  st:[["Parla con {Lee Chung}","Habla con {Lee Chung}","Talk to {Lee Chung}"],["Uccidi {Frosty Ice Man}, {Yeti}, {Ice Golem} ({Mount Sohan}) fino a 50 Essenze di Cristallo Blu","Mata {Frosty Ice Man}, {Yeti}, {Ice Golem} ({Mount Sohan}) hasta 50 Esencias de Cristal Azul","Kill {Frosty Ice Man}, {Yeti}, {Ice Golem} ({Mount Sohan}) for 50 Blue Crystal Essence"],["Consegnale a {Lee Chung} (può fallire)","Entrégalas a {Lee Chung} (puede fallar)","Give them to {Lee Chung} (can fail)"]],
+  rw:"20M EXP + 3 {Researcher's Elixir}"},
+ {id:"legend",lv:75,pr:"must",npc:"Heuk-Young",start:"Grotto of Exile",n:["Il Diario di una Leggenda","Leyendas del Diario","Diary of a Legend"],
+  st:[["Parla con {Heuk-Young}","Habla con {Heuk-Young}","Talk to {Heuk-Young}"],["Visita i 4 {Sura Skeleton}: 9 pagine","Visita los 4 {Sura Skeleton}: 9 páginas","Visit the 4 {Sura Skeleton}: 9 pages"],["Uccidi {Underworld Ice Golem} fino a 6 pagine in più (15 totali)","Mata {Underworld Ice Golem} hasta 6 páginas más (15 en total)","Kill {Underworld Ice Golem} for 6 more pages (15 total)"],["Torna da {Heuk-Young}","Vuelve con {Heuk-Young}","Back to {Heuk-Young}"]],
+  rw:"89M EXP"},
+ {id:"quartz",lv:78,pr:"chain",npc:"Lee Chung",start:"Hwang Temple",req:"icy",n:["Red Hell Quartz*","Cuarzo Rojo Infernal","Red Hell Quartz"],
+  st:[["Parla con {Lee Chung}","Habla con {Lee Chung}","Talk to {Lee Chung}"],["Uccidi {Fighting Tiger}, {Flame}, {Flame Warrior} ({Doyyumhwan}) per i materiali","Mata {Fighting Tiger}, {Flame}, {Flame Warrior} ({Doyyumhwan}) para los materiales","Kill {Fighting Tiger}, {Flame}, {Flame Warrior} ({Doyyumhwan}) for the materials"],["{Lee Chung} crea il quarzo (può fallire). Ne servono 20","{Lee Chung} crea el cuarzo (puede fallar). Hacen falta 20","{Lee Chung} makes the quartz (can fail). You need 20"]],
+  rw:"36M EXP"},
+ {id:"final",lv:78,pr:"chain",npc:"Lee Chung",start:"Hwang Temple",req:"quartz",n:["Final Element*","Elemento Final","Final Element"],
+  st:[["Parla con {Lee Chung}","Habla con {Lee Chung}","Talk to {Lee Chung}"],["Uccidi {Red Evil Tree} ({Red Forest}) fino a 100 Resine","Mata {Red Evil Tree} ({Red Forest}) hasta 100 Resinas","Kill {Red Evil Tree} ({Red Forest}) for 100 Gum"],["Torna da {Lee Chung}, poi da {Baek-Go} ({Village 1})","Vuelve con {Lee Chung}, luego con {Baek-Go} ({Village 1})","Back to {Lee Chung}, then {Baek-Go} ({Village 1})"]],
+  rw:"48M EXP + {Book of the Leader}"},
+ {id:"fireice",lv:80,pr:"must",npc:"Soon",start:"Village 1",n:["La Maschera di Legno Oscura","Fuego y Hielo","Fire and Ice"],
+  st:[["Parla con {Soon}: ti dà una maschera","Habla con {Soon}: te da una máscara","Talk to {Soon}: you get a mask"],["{Doyyumhwan}: uccidi {Flame Ghost} finché la maschera diventa cenere","{Doyyumhwan}: mata {Flame Ghost} hasta que la máscara se vuelva ceniza","{Doyyumhwan}: kill {Flame Ghost} until the mask turns to ash"],["{Mount Sohan}: uccidi {Yeti} fino a 10 pezzi di ghiaccio","{Mount Sohan}: mata {Yeti} hasta 10 pedazos de hielo","{Mount Sohan}: kill {Yeti} for 10 ice chunks"],["Torna da {Soon}: ti dà il Ghiaccio Nero","Vuelve con {Soon}: te da el Hielo Negro","Back to {Soon}: you get Black Ice"],["Portalo al {Dark Shrine} nella {Grotto of Exile}, poi torna da {Soon}","Llévalo al {Dark Shrine} en la {Grotto of Exile}, luego vuelve con {Soon}","Take it to the {Dark Shrine} in {Grotto of Exile}, then back to {Soon}"]],
+  rw:"120M EXP"},
+ {id:"battle",lv:84,pr:"must",npc:"Lee Chung",start:"Hwang Temple",req:"final",n:["The Fight Begins*","La batalla comienza","The Fight Begins"],
+  st:[["Parla con {Lee Chung}: ti dà Lacrime del Cielo","Habla con {Lee Chung}: te da Lágrimas del cielo","Talk to {Lee Chung}: you get Heaven's Teardrop"],["{Devil's Catacomb} piano 5: uccidi {Tartaros}","{Devil's Catacomb} piso 5: mata a {Tartaros}","{Devil's Catacomb} floor 5: kill {Tartaros}"],["Torna da {Lee Chung}","Vuelve con {Lee Chung}","Back to {Lee Chung}"]],
+  rw:"63M EXP + {Sage King's Glove}"},
+ {id:"charon",lv:84,pr:"chain",npc:"Lee Chung",start:"Hwang Temple",req:"battle",chk:1,n:["Prince Charon*","Príncipe Caronte","Prince Charon"],
+  st:[["Parla con {Lee Chung}","Habla con {Lee Chung}","Talk to {Lee Chung}"],["{Devil's Catacomb}: uccidi {Charon} (piano 5 o 6: da verificare)","{Devil's Catacomb}: mata a {Charon} (piso 5 o 6: por verificar)","{Devil's Catacomb}: kill {Charon} (floor 5 or 6: to check)"],["Torna da {Lee Chung}","Vuelve con {Lee Chung}","Back to {Lee Chung}"]],
+  rw:"84M EXP + 2 {Stone of the Blacksmith} + {Fruit of Life}"},
+ {id:"bingsu",lv:59,pr:"opt",npc:"Taurean",start:"Village 2",chk:1,n:["Bingsu?","¿Bingsu?","Bingsu?"],
+  st:[["Parla con {Taurean}, poi {Harang}, poi {Octavio} ({Village 1})","Habla con {Taurean}, luego {Harang}, luego {Octavio} ({Village 1})","Talk to {Taurean}, {Harang}, then {Octavio} ({Village 1})"],["Uccidi {Enchanted Ice} fino a 50 pezzi di ghiaccio","Mata {Enchanted Ice} hasta 50 pedazos de hielo","Kill {Enchanted Ice} for 50 ice chunks"],["Torna da {Octavio}, poi da {Taurean}","Vuelve con {Octavio}, luego con {Taurean}","Back to {Octavio}, then {Taurean}"]],
+  rw:"6M EXP + {Scroll of War}"},
+ {id:"temple",lv:60,pr:"opt",npc:"Soon",start:"Village 1",n:["Tempio Oscuro","El secreto del templo","The Temple of Darkness"],
+  st:[["Parla con {Soon}","Habla con {Soon}","Talk to {Soon}"],["Uccidi {Elite Esoteric Tormentor} ({Hwang Temple}) fino a Sciarpa, Dottrina e Traduzione","Mata {Elite Esoteric Tormentor} ({Hwang Temple}) hasta Bufanda, Doctrina y Traducción","Kill {Elite Esoteric Tormentor} ({Hwang Temple}) for Scarf, Doctrine and Translation"],["Torna da {Soon}","Vuelve con {Soon}","Back to {Soon}"]],
+  rw:"7M EXP + {Book of the Leader}"}
+];
+const QPR={must:["Da fare","Hay que hacerla","Must do"],chain:["Sblocca le altre","Desbloquea las demás","Unlocks the rest"],opt:["Solo se di strada","Solo si te pilla de camino","Only if on your way"]};
+function questRow(q){ const L=LI[LANG], done=!!S.quests[q.id], rq=q.req&&!S.quests[q.req]?QUESTS.find(x=>x.id===q.req):null;
+  const name=q.n[L].replace("*",'<span class="miss">*</span>');
+  return `<tr class="${done?"done":""}" style="background:#2a1f45"><td><span class="tag t-quest">${t("qTag")}</span> <b>${name}</b> <span class="small">(${t("lv")} ${q.lv})</span><br><span class="tag t-${q.pr}">${QPR[q.pr][L]}</span>${q.chk?` <span class="tag t-na">${t("qCheck")}</span>`:""}</td>
+   <td colspan="5"><span class="small">${t("qFrom")}</span> <b>${N(q.npc)}</b>${rq?`<div class="small rem">${t("qAfter")} ${rq.n[L].replace("*","")}</div>`:""}<ol class="qsteps">${q.st.map(s=>`<li>${fill(s[L])}</li>`).join("")}</ol></td>
+   <td><b>${fill(Array.isArray(q.rw)?q.rw[L]:q.rw)}</b><br><label class="small"><input type="checkbox" data-q="${q.id}"${done?" checked":""}> ${t("qDone")}</label></td></tr>`; }
 function byMap(list){ const seen={}, out=[]; (list||[]).forEach(s=>{ if(!seen[s.map]){ seen[s.map]=1; out.push(s); } }); return out.slice(0,3); }
 function renderMaps(){
   const {need,why}=needs(); const groups={};
@@ -558,19 +626,22 @@ function renderMaps(){
   });
   ITEMS.forEach(it=>{ const st=S.items[it.id]; if(!st.use||st.cur>=0||!it.drops||!it.drops.length) return;
     byMap(it.drops).forEach((d,ix,arr)=>{ (groups[d.map]=groups[d.map]||[]).push({item:it,src:d,other:ix>0,alts:arr.filter((_,j)=>j!==ix).slice(0,2)}); }); });
+  QUESTS.forEach(q=>{ if((S.lvMain||0)<q.lv) return; if(S.quests[q.id]&&!S.showDone) return;
+    (groups[q.start]=groups[q.start]||[]).push({quest:q,src:{lv:null}}); });
   const special=["@fishing","@shop","@chests","@monkey","@check"];
-  const lvOf=g=>{const v=groups[g].map(x=>x.src.lv).filter(x=>x!=null);return v.length?Math.min(...v):999;};
+  const lvOf=g=>{const v=groups[g].filter(x=>!x.quest).map(x=>x.src.lv).filter(x=>x!=null);return v.length?Math.min(...v):(groups[g].some(x=>x.quest)?-1:999);};
   const order=Object.keys(groups).sort((a,b)=>(special.indexOf(a)>=0)-(special.indexOf(b)>=0)||lvOf(a)-lvOf(b)||a.localeCompare(b));
   const box=document.getElementById("mapBox"); box.innerHTML=order.length?"":`<div class="zero">${t("haveAll")}</div>`;
   order.forEach(g=>{
-    const rows=groups[g].sort((a,b)=>(!!b.item-!!a.item)||(a.src.lv??999)-(b.src.lv??999)).map(x=>x.item?
+    const qo={must:0,chain:1,opt:2};
+    const rows=groups[g].sort((a,b)=>(!!b.quest-!!a.quest)||(a.quest&&b.quest?(a.quest.lv-b.quest.lv)||(QUESTS.indexOf(a.quest)-QUESTS.indexOf(b.quest)):0)||(!!b.item-!!a.item)||(a.src.lv??999)-(b.src.lv??999)).map(x=>x.quest?questRow(x.quest):x.item?
       `<tr style="background:#123050"><td><span class="tag t-item">${t("itemTag")}</span> <b>${iname(x.item)}</b> <span class="small">(${t("lv")} ${x.item.lv})${x.other?" - "+t("alsoElse"):""}</span></td><td>${N(x.src.mob)} (${x.src.lv})${x.alts.length?`<div class="small">${t("also")} ${x.alts.map(srcTxt).join("; ")}</div>`:""}</td><td>${farmTag(x.src.lv)}</td><td>1</td><td class="small">${t("markEquip")}</td><td class="rem">1</td><td class="small">${t("toWear",{s:slotName(x.item.slot)})}</td></tr>`:
       `<tr class="${x.r?"":"done"}"><td><b>${N(x.m)}</b>${x.other?`<div class="small">${t("alsoElse")}</div>`:""}</td>
       <td>${N(x.src.mob)}${x.src.lv!=null?` (${x.src.lv})`:""}${x.alt?`<div class="small">${t("also")} ${srcTxt(x.alt)}</div>`:""}</td><td>${farmTag(x.src.lv)}</td>
       <td>${x.need}</td><td><input type="number" min="0" data-h="${x.m}" value="${x.h}"></td><td class="${x.r?"rem":"zero"}">${x.r||"ok"}</td>
       <td class="small">${Object.entries(x.why).map(([k,v])=>{const gs=Object.entries(v.g); return `<b>${v.q}</b> ${whyLabel(k)}`+(gs.length?` <span class="small">(${gs.map(([g,q])=>(g==="c"?t("creationW"):"+"+g)+": "+q).join(", ")})</span>`:"");}).join("<br>")}</td></tr>`).join("");
     const lv=lvOf(g);
-    box.insertAdjacentHTML("beforeend",`<div class="box"><h3>${N(g)} ${lv<999?`<span class="small">${t("monstersFrom",{lv})}</span>`:""}</h3><table><thead><tr><th>${t("material")}</th><th>${t("fromWho")}</th><th>${t("whoFarms")}</th><th>${t("need")}</th><th>${t("have")}</th><th>${t("missing")}</th><th>${t("forWhat")}</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+    box.insertAdjacentHTML("beforeend",`<div class="box"><h3>${N(g)} ${lv>=0&&lv<999?`<span class="small">${t("monstersFrom",{lv})}</span>`:""}</h3><table><thead><tr><th>${t("material")}</th><th>${t("fromWho")}</th><th>${t("whoFarms")}</th><th>${t("need")}</th><th>${t("have")}</th><th>${t("missing")}</th><th>${t("forWhat")}</th></tr></thead><tbody>${rows}</tbody></table></div>`);
   });
 }
 function renderDates(){ const now=Date.now();
@@ -623,6 +694,7 @@ document.addEventListener("change",e=>{
   if(id==="lang"){ S.lang=LANG=tg.value; save(); render(); return; }
   if(id==="lvMain") S.lvMain=+tg.value||0; else if(id==="lvAlt") S.lvAlt=+tg.value||0;
   else if(id==="showDone") S.showDone=tg.checked;
+  else if(d.q){ S.quests[d.q]=tg.checked; }
   else if(id==="bioQ") S.bio.q=+tg.value; else if(id==="bioCd") S.bio.cd=Math.max(0,+tg.value||0); else if(id==="bioAcc") S.bio.acc=tg.checked;
   else if(/^bioP[DMHI]$/.test(id)) S.bio.last=readPick("bioP");
   else if(/^hP[DMHI]$/.test(id)) S.horse.last=readPick("hP");
