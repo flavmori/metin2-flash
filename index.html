@@ -59,11 +59,11 @@ details summary{cursor:pointer;color:var(--blue);font-weight:600;margin:4px 0}
     </div>
     <div class="box">
       <h3>Cavallo</h3>
-      <p>Livello cavallo <input type="number" id="hLv" min="0" max="40"> &nbsp; Obiettivo <input type="number" id="hTgt" min="1" max="40"></p>
+      <p>Livello cavallo <input type="number" id="hLv" min="0" max="40"> &nbsp; Obiettivo <input type="number" id="hTgt" min="1" max="40"> &nbsp; Attesa <input type="number" id="hCd" step="0.5" min="0"> ore</p>
       <div id="hBox" class="big"></div>
       <p>Ultimo tentativo: <span id="hPick"></span> <button class="grey" id="hNow">Adesso</button></p>
-      <p><button id="hOk">Riuscito adesso</button> <button class="red" id="hFail">Fallito: sceso o morto</button> <button class="grey" id="hFailJ">Fallito: lo Stalliere dice no</button> <button class="grey" id="hUndo">Annulla ultimo</button></p>
-      <div class="small">Attese (wiki italiana, pagina Stalliere): da un livello al successivo 8-16 ore; per cambiare tipo di cavallo (liv. 11, 21, 31) 12-24 ore. Se scendi o muori: riprovi il giorno dopo. Se lo Stalliere dice che la prova non va bene: puoi riprovare subito.</div>
+      <p><button id="hOk">Riuscito adesso</button> <button class="red" id="hFail">Fallito adesso</button> <button class="grey" id="hUndo">Annulla ultimo</button></p>
+      <div class="small">L'attesa la scegli tu: scrivi le ore che ti dice il gioco.</div>
     </div>
   </div>
 </section>
@@ -274,7 +274,7 @@ function renderTimers(){
     (ok>=q.n?'<span class="zero">Consegne finite: cerca la Piedra Alma, poi vai da Baek-Go.</span>':timer(b.last,wait,"consegnare"));
   const h=S.horse, nxt=HORSE.find(r=>r.to===h.lv+1);
   document.getElementById("hBox").innerHTML=`Cavallo liv. <b class="rem">${h.lv}</b> &nbsp; riusciti ${h.ok}, falliti ${h.fail}<br>`+
-    (nxt?`Prossima prova (liv. ${nxt.to}): ${nxt.task}. <span class="small">${nxt.where}</span><br>`:"")+timer2(h.last,h.wmin||0,h.wmax||0,"riprovare");
+    (nxt?`Prossima prova (liv. ${nxt.to}): ${nxt.task}. <span class="small">${nxt.where}</span><br>`:"")+timer(h.last,(h.cd??12)*HOUR,"riprovare");
   renderSkillTimers();
 }
 function renderStaticTimers(){
@@ -285,7 +285,7 @@ function renderStaticTimers(){
   document.getElementById("tBio").innerHTML=BIO.map(x=>{const ok=b.ok[x.lv]||0,fl=b.fail[x.lv]||0;
     return `<tr${ok>=x.n?' class="done"':''}><td>${x.lv}</td><td>${x.item}</td><td><input type="number" min="0" data-bok="${x.lv}" value="${ok}"> / ${x.n}</td><td><input type="number" min="0" data-bfail="${x.lv}" value="${fl}"></td><td class="small">${x.prize}</td></tr>`;}).join("");
   const h=S.horse;
-  document.getElementById("hLv").value=h.lv; document.getElementById("hTgt").value=h.tgt;
+  document.getElementById("hLv").value=h.lv; document.getElementById("hCd").value=h.cd??12; document.getElementById("hTgt").value=h.tgt;
   document.getElementById("hPick").innerHTML=pickHtml("hP",h.last);
   document.getElementById("tHorse").innerHTML=HORSE.map(r=>`<tr class="${r.to<=h.lv?"done":""}"><td>${r.to}</td><td>${r.task}</td><td>${r.where}</td><td>${r.need}</td><td class="small">${r.gives||""}</td></tr>`).join("")+
     `<tr><td colspan="5" class="small">Dal 31 al 40: Caballo de Guerra Poderoso, serve livello Campione (Yohara). Medalla de Caballo: dai mob delle Mazmorra de Monos. ${HORSE_NOTE}</td></tr>`;
@@ -384,9 +384,10 @@ document.addEventListener("change",e=>{
   else if(id==="showDone") S.showDone=t.checked;
   else if(id==="bioQ") S.bio.q=+t.value; else if(id==="bioCd") S.bio.cd=Math.max(0,+t.value||0); else if(id==="bioAcc") S.bio.acc=t.checked;
   else if(/^bioP[DMHI]$/.test(id)) S.bio.last=readPick("bioP");
-  else if(/^hP[DMHI]$/.test(id)){ S.horse.last=readPick("hP"); if(!S.horse.wmax){S.horse.wmin=8;S.horse.wmax=16;} }
+  else if(/^hP[DMHI]$/.test(id)) S.horse.last=readPick("hP");
   else if(t.dataset.sg){ const k=S.skills[t.dataset.sg]; k.g=t.value; k.reads=0; }
   else if(t.dataset.sr){ S.skills[t.dataset.sr].reads=Math.max(0,+t.value||0); }
+  else if(id==="hCd") S.horse.cd=Math.max(0,+t.value||0);
   else if(id==="hLv") S.horse.lv=Math.max(0,Math.min(40,+t.value||0)); else if(id==="hTgt") S.horse.tgt=Math.max(1,Math.min(40,+t.value||1));
   else if(t.dataset.bok) S.bio.ok[t.dataset.bok]=Math.max(0,+t.value||0);
   else if(t.dataset.bfail) S.bio.fail[t.dataset.bfail]=Math.max(0,+t.value||0);
@@ -403,14 +404,11 @@ document.getElementById("bioFail").onclick=()=>bio(false);
 document.getElementById("bioNow").onclick=()=>{S.bio.last=Date.now(); save(); render();};
 document.getElementById("bioUndo").onclick=()=>{const b=S.bio,l=b.log.pop(); if(!l) return; const m=l.ok?b.ok:b.fail; m[l.q]=Math.max(0,(m[l.q]||0)-1); b.last=l.prev; save(); render();};
 function horse(kind){ const h=S.horse; h.log.push({kind,prev:h.last,lv:h.lv,wmin:h.wmin,wmax:h.wmax});
-  if(kind==="ok"){ h.ok++; h.lv=Math.min(40,h.lv+1); const grade=[11,21,31].includes(h.lv); h.wmin=grade?12:8; h.wmax=grade?24:16; }
-  else if(kind==="fail"){ h.fail++; h.wmin=12; h.wmax=24; }
-  else { h.fail++; h.wmin=0; h.wmax=0; }
+  if(kind==="ok"){ h.ok++; h.lv=Math.min(40,h.lv+1); } else h.fail++;
   h.last=Date.now(); save(); render(); }
 document.getElementById("hOk").onclick=()=>horse("ok");
 document.getElementById("hFail").onclick=()=>horse("fail");
-document.getElementById("hFailJ").onclick=()=>horse("judge");
-document.getElementById("hNow").onclick=()=>{S.horse.last=Date.now(); if(!S.horse.wmax){S.horse.wmin=8;S.horse.wmax=16;} save(); render();};
+document.getElementById("hNow").onclick=()=>{S.horse.last=Date.now(); save(); render();};
 document.getElementById("hUndo").onclick=()=>{const h=S.horse,l=h.log.pop(); if(!l) return; if(l.kind==="ok"||l.ok===true) h.ok=Math.max(0,h.ok-1); else h.fail=Math.max(0,h.fail-1); h.lv=l.lv; h.last=l.prev; h.wmin=l.wmin; h.wmax=l.wmax; save(); render();};
 document.getElementById("bHide").onclick=()=>{S.hideOff=!S.hideOff; save(); render();};
 document.getElementById("bExport").onclick=()=>{const ta=document.getElementById("taState"); ta.value=JSON.stringify(S); ta.select(); try{document.execCommand("copy");}catch(_){} };
