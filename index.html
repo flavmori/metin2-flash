@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="utf-8">
@@ -43,7 +43,7 @@ details summary{cursor:pointer;color:var(--blue);font-weight:600;margin:4px 0}
   <label>Giocatore <select id="prof"></select></label>
   <label><span id="lbMain">Main</span> liv. <input type="number" id="lvMain"></label>
   <label><span id="lbAlt">Alt</span> liv. <input type="number" id="lvAlt"></label>
-  <nav><a href="#timer">Timer</a><a href="#equip">Equip</a><a href="#mappe">Dove vado</a><a href="#cavallo">Cavallo</a><a href="#abilita">Abilità</a><a href="#ricette">Ricette</a><a href="#check">Da verificare</a><a href="#stato">Stato</a></nav>
+  <nav><a href="#timer">Timer</a><a href="#timers2">Altri timer</a><a href="#equip">Equip</a><a href="#mappe">Dove vado</a><a href="#cavallo">Cavallo</a><a href="#abilita">Abilità</a><a href="#ricette">Ricette</a><a href="#check">Da verificare</a><a href="#stato">Stato</a></nav>
 </header>
 <main>
 
@@ -67,6 +67,13 @@ details summary{cursor:pointer;color:var(--blue);font-weight:600;margin:4px 0}
       <div class="small">L'attesa la scegli tu: scrivi le ore che ti dice il gioco.</div>
     </div>
   </div>
+</section>
+
+<section id="timers2">
+  <h2>Altri timer</h2>
+  <div class="small" style="margin-bottom:8px">Premi "Preso adesso" quando lo attivi o lo ritiri. Le ore le scegli tu. Se hai sbagliato ora, correggila con le tendine.</div>
+  <table><thead><tr><th>Cosa</th><th>Durata (ore)</th><th>Ultima volta</th><th>Stato</th><th></th></tr></thead><tbody id="tTim"></tbody></table>
+  <p><button class="grey" id="bTimAdd">Aggiungi un timer</button></p>
 </section>
 
 <section id="equip">
@@ -183,6 +190,7 @@ function fix(){
   S.bio=S.bio||{q:30,cd:22,acc:false,ok:{},fail:{},last:null,log:[]};
   S.horse=S.horse||{lv:1,tgt:21,last:null,log:[],ok:0,fail:0};
   S.showDone=!!S.showDone;
+  S.timers=S.timers||[{n:"Uriel (bonus exp)",h:8,last:null},{n:"Papá Noel",h:24,last:null}];
   S.skills=S.skills||{}; SKILLS.forEach(k=>{ if(!S.skills[k.n]) S.skills[k.n]={g:(PROF==="flavmori"?"M2":"sotto M1"),reads:0,last:null}; }); S.hideOff=S.hideOff??true;
 }
 // migrate v1 state (bio counts) if present
@@ -291,7 +299,7 @@ function renderTimers(){
   const h=S.horse, nxt=HORSE.find(r=>r.to===h.lv+1);
   document.getElementById("hBox").innerHTML=`Cavallo liv. <b class="rem">${h.lv}</b> &nbsp; riusciti ${h.ok}, falliti ${h.fail}<br>`+
     (nxt?`Prossima prova (liv. ${nxt.to}): ${nxt.task}. <span class="small">${nxt.where}</span><br>`:"")+timer(h.last,(h.cd??12)*HOUR,"riprovare");
-  renderSkillTimers();
+  renderSkillTimers(); renderTimStatus();
 }
 function renderStaticTimers(){
   const b=S.bio;
@@ -361,6 +369,16 @@ function renderMaps(){
 }
 
 /* ---------- render: recipes + checks ---------- */
+function renderTim(){
+  document.getElementById("tTim").innerHTML=S.timers.map((x,i)=>`<tr><td><input type="text" data-tn="${i}" value="${x.n.replace(/"/g,"&quot;")}" style="width:180px"></td>
+    <td><input type="number" step="0.5" min="0" data-th="${i}" value="${x.h}"></td><td>${pickHtml("tm"+i+"_",x.last)}</td><td id="tmS_${i}"></td>
+    <td><button data-tok="${i}">Preso adesso</button> <button class="grey" data-tdel="${i}">Togli</button></td></tr>`).join("");
+  renderTimStatus();
+}
+function renderTimStatus(){ S.timers.forEach((x,i)=>{ const el=document.getElementById("tmS_"+i); if(!el) return;
+  if(!x.last){ el.innerHTML='<span class="small">non attivo</span>'; return; }
+  const end=x.last+x.h*HOUR, l=end-Date.now();
+  el.innerHTML=l>0?`Finisce <b class="rem">${hm(end)}</b> (tra ${left(l)})`:`<span class="zero">Finito: puoi riprenderlo</span> <span class="small">(dalle ${hm(end)})</span>`; }); }
 function renderSkills(){
   document.getElementById("tSkill").innerHTML=SKILLS.map(k=>{const s=S.skills[k.n], need=readsFor(s.g);
     return `<tr><td>${k.pr}</td><td><b>${k.n}</b></td><td><select data-sg="${k.n}">${GRADES.map(g=>`<option${s.g===g?" selected":""}>${g}</option>`).join("")}</select></td>
@@ -371,6 +389,10 @@ function renderSkills(){
   renderSkillTimers();
 }
 function renderSkillTimers(){ SKILLS.forEach(k=>{const s=S.skills[k.n], el=document.getElementById("skT_"+k.pr); if(el) el.innerHTML=timer2(s.last,18,30,"leggere");}); }
+document.addEventListener("click",e=>{const d=e.target.dataset;
+  if(d.tok!=null){ S.timers[+d.tok].last=Date.now(); save(); render(); }
+  else if(d.tdel!=null){ if(confirm("Tolgo questo timer?")){ S.timers.splice(+d.tdel,1); save(); render(); } } });
+document.getElementById("bTimAdd").onclick=()=>{ S.timers.push({n:"Nuovo timer",h:24,last:null}); save(); render(); };
 document.addEventListener("click",e=>{const t=e.target, d=t.dataset; let k=d.sok||d.sko||d.skx; if(!k) return; const s=S.skills[k];
   if(d.sok){ const need=readsFor(s.g); s.reads++; if(need&&s.reads>=need){ s.g=GRADES[GRADES.indexOf(s.g)+1]; s.reads=0; } s.last=Date.now(); }
   else if(d.sko){ s.last=Date.now(); } else { s.last=null; }
@@ -406,13 +428,17 @@ function render(){
   document.getElementById("prof").innerHTML=Object.entries(PROFILES).map(([k,v])=>`<option value="${k}"${k===PROF?" selected":""}>${v.label}</option>`).join("");
   document.getElementById("lbMain").textContent="Main "+PROF; document.getElementById("lbAlt").textContent="Alt "+PROF;
   document.getElementById("skTitle").textContent="Abilità ("+PROFILES[PROF].label.split(" - ")[1]+")";
-  document.getElementById("bHide").textContent=S.hideOff?"Mostra anche quelli non selezionati":"Nascondi quelli non selezionati"; renderStaticTimers(); renderTimers(); renderEquip(); syncMsg(GH.msg); renderMaps(); renderSkills(); renderRecipes(); renderChecks();
+  document.getElementById("bHide").textContent=S.hideOff?"Mostra anche quelli non selezionati":"Nascondi quelli non selezionati"; renderStaticTimers(); renderTimers(); renderEquip(); syncMsg(GH.msg); renderMaps(); renderTim(); renderSkills(); renderRecipes(); renderChecks();
 }
 
 /* ---------- events ---------- */
 function setFromInputs(dId,tId,obj){ const d=document.getElementById(dId).value, t=document.getElementById(tId).value||"00:00"; obj.last=d?new Date(d+"T"+t).getTime():null; }
 document.addEventListener("change",e=>{
   const t=e.target, id=t.id;
+  const tmm=id.match(/^tm(\d+)_[DMHI]$/);
+  if(tmm){ S.timers[+tmm[1]].last=readPick("tm"+tmm[1]+"_"); save(); render(); return; }
+  if(t.dataset.tn!=null){ S.timers[+t.dataset.tn].n=t.value; save(); return; }
+  if(t.dataset.th!=null){ S.timers[+t.dataset.th].h=Math.max(0,+t.value||0); save(); render(); return; }
   if(id==="prof"){ useProfile(t.value); localStorage.setItem(KEY,JSON.stringify(ROOT)); render(); return; }
   if(id==="lvMain") S.lvMain=+t.value||0; else if(id==="lvAlt") S.lvAlt=+t.value||0;
   else if(id==="showDone") S.showDone=t.checked;
