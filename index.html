@@ -41,8 +41,8 @@ details summary{cursor:pointer;color:var(--blue);font-weight:600;margin:4px 0}
 <header>
   <h1>Metin2 Flash</h1>
   <label>Giocatore <select id="prof"></select></label>
-  <label>Main liv. <input type="number" id="lvMain"></label>
-  <label>Alt liv. <input type="number" id="lvAlt"></label>
+  <label><span id="lbMain">Main</span> liv. <input type="number" id="lvMain"></label>
+  <label><span id="lbAlt">Alt</span> liv. <input type="number" id="lvAlt"></label>
   <nav><a href="#timer">Timer</a><a href="#equip">Equip</a><a href="#mappe">Dove vado</a><a href="#cavallo">Cavallo</a><a href="#abilita">Abilità</a><a href="#ricette">Ricette</a><a href="#check">Da verificare</a><a href="#stato">Stato</a></nav>
 </header>
 <main>
@@ -404,6 +404,7 @@ function render(){
   document.getElementById("lvMain").value=S.lvMain; document.getElementById("lvAlt").value=S.lvAlt;
   document.getElementById("showDone").checked=S.showDone;
   document.getElementById("prof").innerHTML=Object.entries(PROFILES).map(([k,v])=>`<option value="${k}"${k===PROF?" selected":""}>${v.label}</option>`).join("");
+  document.getElementById("lbMain").textContent="Main "+PROF; document.getElementById("lbAlt").textContent="Alt "+PROF;
   document.getElementById("skTitle").textContent="Abilità ("+PROFILES[PROF].label.split(" - ")[1]+")";
   document.getElementById("bHide").textContent=S.hideOff?"Mostra anche quelli non selezionati":"Nascondi quelli non selezionati"; renderStaticTimers(); renderTimers(); renderEquip(); syncMsg(GH.msg); renderMaps(); renderSkills(); renderRecipes(); renderChecks();
 }
@@ -455,6 +456,7 @@ document.getElementById("bSync").onclick=()=>ghLoad().then(()=>ghPush());
 </script>
 </body>
 </html>
+
 
 
 
