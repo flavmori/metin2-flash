@@ -242,11 +242,11 @@ function farmTag(lv){ if(lv==null) return '<span class="tag t-na">-</span>'; con
 /* ---------- needs ---------- */
 function needs(){
   const need={}, why={};
-  const add=(m,q,src)=>{ if(!q) return; need[m]=(need[m]||0)+q; why[m]=why[m]||{}; why[m][src]=(why[m][src]||0)+q; };
+  const add=(m,q,src,g)=>{ if(!q) return; need[m]=(need[m]||0)+q; why[m]=why[m]||{}; const w=why[m][src]=why[m][src]||{q:0,g:{}}; w.q+=q; if(g!=null) w.g[g]=(w.g[g]||0)+q; };
   DATA.items.forEach(it=>{
     const st=S.items[it.id]; if(!st.use) return;
-    if(st.cur<0 && it.craft) Object.entries(it.craft).forEach(([m,q])=>add(m,q,it.name.split(" (")[0]+" (liv. "+it.lv+") creazione"));
-    for(let g=Math.max(st.cur,it.arrive||0,0)+1; g<=st.tgt; g++){ const s=it.steps[g]; if(s) Object.entries(s).forEach(([m,q])=>add(m,q,it.name.split(" (")[0])); }
+    if(st.cur<0 && it.craft) Object.entries(it.craft).forEach(([m,q])=>add(m,q,it.name.split(" (")[0]+" (liv. "+it.lv+")","creazione"));
+    for(let g=Math.max(st.cur,it.arrive||0,0)+1; g<=st.tgt; g++){ const s=it.steps[g]; if(s) Object.entries(s).forEach(([m,q])=>add(m,q,it.name.split(" (")[0]+" (liv. "+it.lv+")",g)); }
   });
   BIO.forEach(b=>{ if(b.mat && b.lv<=60) add(b.mat, Math.max(0,b.n-(S.bio.ok[b.lv]||0)), "Biólogo (liv. "+b.lv+")"); });
   const h=S.horse; let med=0, fod=0;
@@ -326,7 +326,7 @@ function renderMaps(){
     const rows=groups[g].sort((a,b)=>(a.src.lv??999)-(b.src.lv??999)).map(x=>`<tr class="${x.r?"":"done"}"><td><b>${matName(x.m)}</b>${matName(x.m)!==x.m?`<div class="small">${x.m}</div>`:""}</td>
       <td>${x.src.mob}${x.src.lv!=null?` (${x.src.lv})`:""}${x.alt?`<div class="small">anche: ${x.alt.mob} (${x.alt.lv??"-"}), ${x.alt.map}</div>`:""}</td><td>${farmTag(x.src.lv)}</td>
       <td>${x.need}</td><td><input type="number" min="0" data-h="${x.m}" value="${x.h}"></td><td class="${x.r?"rem":"zero"}">${x.r||"ok"}</td>
-      <td class="small">${Object.entries(x.why).map(([k,v])=>`${v} ${k}`).join(" · ")}</td></tr>`).join("");
+      <td class="small">${Object.entries(x.why).map(([k,v])=>{const gs=Object.entries(v.g); return `<b>${v.q}</b> ${k}`+(gs.length?` <span class="small">(${gs.map(([g,q])=>(g==="creazione"?"creazione":"+"+g)+": "+q).join(", ")})</span>`:"");}).join("<br>")}</td></tr>`).join("");
     const lv=lvOf(g);
     box.insertAdjacentHTML("beforeend",`<div class="box"><h3>${g}${lv<999?` <span class="small">(mostri da liv. ${lv})</span>`:""}</h3><table><thead><tr><th>Materiale</th><th>Da chi (liv.)</th><th>Chi lo farma</th><th>Serve</th><th>Ho</th><th>Mancano</th><th>Per cosa</th></tr></thead><tbody>${rows}</tbody></table></div>`);
   });
